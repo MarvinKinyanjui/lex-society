@@ -19,8 +19,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// On platforms with a persistent disk (e.g. Render), newly uploaded merch
+// images are saved to DB_PATH/uploads instead of public/Images, so they
+// survive redeploys. Serve that folder at the same /Images URL so existing
+// <img src="/Images/..."> references keep working either way.
+if (process.env.DB_PATH) {
+  const fs = require('fs');
+  const uploadsDir = path.join(process.env.DB_PATH, 'uploads');
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+  app.use('/Images', express.static(uploadsDir));
+}
+
 app.use(session({
-  store: new SQLiteStore({ db: 'sessions.sqlite', dir: path.join(__dirname) }),
+  store: new SQLiteStore({ db: 'sessions.sqlite', dir: process.env.DB_PATH || __dirname }),
   secret: process.env.SESSION_SECRET || 'lex-society-secret-key',
   resave: false,
   saveUninitialized: false,

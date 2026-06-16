@@ -1,7 +1,11 @@
 const sqlite3 = require('sqlite3').verbose();
 const path    = require('path');
 
-const db = new sqlite3.Database(path.join(__dirname, 'database.sqlite'), (err) => {
+// On Render (or any host with a persistent disk), set DB_PATH to the
+// mounted disk directory, e.g. DB_PATH=/data
+// Locally, this defaults to the project folder so nothing changes for dev.
+const dbDir = process.env.DB_PATH || __dirname;
+const db = new sqlite3.Database(path.join(dbDir, 'database.sqlite'), (err) => {
   if (err) console.error('DB connection error:', err.message);
   else console.log('Connected to SQLite database.');
 });

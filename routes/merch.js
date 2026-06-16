@@ -40,10 +40,12 @@ function isMerchAdmin(req, res, next) {
   }
 }
 
-// ── Multer config: save to public/images ─────────────────────────────────────
+// ── Multer config: save to persistent disk in production, public/Images locally ──
 const storage = multer.diskStorage({
   destination: function(req, file, cb) {
-    const dir = path.join(__dirname, '..', 'public', 'images');
+    const dir = process.env.DB_PATH
+      ? path.join(process.env.DB_PATH, 'uploads')
+      : path.join(__dirname, '..', 'public', 'Images');
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     cb(null, dir);
   },
