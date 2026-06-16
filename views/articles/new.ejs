@@ -1,0 +1,81 @@
+<%- include('../partials/header', { title: 'Write Article', user: user, departments: departments }) %>
+
+<div class="write-page">
+  <div class="write-box">
+
+    <div class="write-header">
+      <a href="/articles" class="back-link">← Back to Articles</a>
+      <h1 class="write-title">Write an Article</h1>
+      <p class="write-sub">Share your insights with the Lex Society community.</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/articles" method="POST" class="write-form">
+
+      <div class="emoji-picker-row">
+        <label>Cover Emoji</label>
+        <div class="emoji-options">
+          <% ['📰','⚖️','🏛️','📢','🎙️','🤝','🌍','💡','✊','📜','🗳️','🔬'].forEach(function(em) { %>
+            <label class="emoji-opt">
+              <input type="radio" name="cover_emoji" value="<%= em %>" <%= em === '📰' ? 'checked' : '' %> />
+              <span><%= em %></span>
+            </label>
+          <% }); %>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Article Title</label>
+        <input type="text" name="title" placeholder="Give your article a compelling title…" required maxlength="150" />
+      </div>
+
+      <div class="form-group">
+        <label>Article Body</label>
+        <textarea name="body" rows="14" placeholder="Share your thoughts, insights, or experiences with the community…" required style="resize:vertical;"></textarea>
+      </div>
+
+      <div class="write-actions">
+        <a href="/articles" class="btn-secondary">Cancel</a>
+        <button type="submit" class="btn-primary">Publish Article</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<style>
+.write-page { min-height: 100vh; padding: 7rem 2rem 5rem; display: flex; justify-content: center; background: radial-gradient(ellipse 70% 50% at 50% 30%, rgba(201,168,76,0.05) 0%, transparent 70%), var(--black); }
+.write-box { width: 100%; max-width: 760px; }
+.write-header { margin-bottom: 2.5rem; }
+.back-link { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); text-decoration: none; transition: color 0.3s; display: inline-block; margin-bottom: 1.5rem; }
+.back-link:hover { color: var(--gold); }
+.write-title { font-family: 'Cinzel', serif; font-size: 2rem; color: var(--white); margin-bottom: 0.4rem; }
+.write-sub { color: var(--text-muted); font-size: 0.88rem; }
+
+.emoji-picker-row { margin-bottom: 1.5rem; }
+.emoji-picker-row label { display: block; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.6rem; }
+.emoji-options { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.emoji-opt input[type="radio"] { display: none; }
+.emoji-opt span { font-size: 1.5rem; padding: 6px 10px; border: 1px solid var(--border); cursor: pointer; transition: all 0.25s; display: block; }
+.emoji-opt input:checked + span { border-color: var(--gold); background: var(--gold-dim); }
+.emoji-opt span:hover { border-color: var(--gold); }
+
+.write-form .form-group { margin-bottom: 1.25rem; }
+.write-form label { display: block; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.45rem; }
+.write-form input, .write-form textarea {
+  width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(201,168,76,0.2);
+  color: var(--white); font-family: 'Raleway', sans-serif; font-size: 0.92rem; font-weight: 300;
+  padding: 12px 16px; outline: none; transition: border-color 0.3s; border-radius: 0;
+}
+.write-form input:focus, .write-form textarea:focus { border-color: var(--gold); background: rgba(201,168,76,0.04); }
+.write-form input::placeholder, .write-form textarea::placeholder { color: var(--text-muted); }
+
+.write-actions { display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem; }
+
+@media (max-width: 600px) { .write-page { padding: 6rem 1.25rem 3rem; } }
+</style>

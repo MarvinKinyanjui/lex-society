@@ -1,0 +1,106 @@
+<%- include('partials/header', { title: 'My Dashboard', user: user, departments: departments }) %>
+
+<!-- ═══════════════════════════════════════════════════════
+     MEMBER DASHBOARD
+═══════════════════════════════════════════════════════ -->
+<div class="dashboard-page">
+
+  <div class="dashboard-header">
+    <h1>Welcome back, <span><%= user.name %></span></h1>
+    <p>Here's an overview of your Lex Society membership.</p>
+  </div>
+
+  <% var deptIcons = {
+    'Debate and public discourse':       '🎤',
+    'Events and Hospitality':            '🎉',
+    'Finance and Administration':        '💼',
+    'Media and Podcasts':                '🎙️',
+    'Merchandise and Branding':          '🛍️',
+    'Networking and Partnerships':       '🤝',
+    'Parliamentary and civic engagement':'🏛️',
+    'Public Health Relations':           '🩺',
+    'Social impact and outreach':        '🌍',
+    'Travel hikes and Roadtrips':        '🧭'
+  }; %>
+
+  <% if (signedDepts && signedDepts.length > 0) { %>
+
+    <!-- Member belongs to one or more departments -->
+    <div class="admin-card" style="margin-bottom:2.5rem;">
+      <h3>My Departments</h3>
+      <div class="dept-grid">
+        <% signedDepts.forEach(function(dept) { %>
+          <a href="/departments/<%= dept.id %>" class="dept-card">
+            <div class="dept-icon">
+              <%= deptIcons[dept.name] || '⚖️' %>
+            </div>
+            <h3><%= dept.name %></h3>
+            <p><%= dept.description ? dept.description.substring(0,90) + '…' : 'Click to view this department.' %></p>
+            <span class="dept-arrow">View &nbsp;&#8594;</span>
+          </a>
+        <% }); %>
+      </div>
+    </div>
+
+    <!-- Suggest other departments to join -->
+    <% var joinedIds = signedDepts.map(function(d){ return d.id; });
+       var otherDepts = (departments || []).filter(function(d){ return joinedIds.indexOf(d.id) === -1; });
+    %>
+    <% if (otherDepts.length > 0) { %>
+      <div class="admin-card">
+        <h3>Explore More Departments</h3>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1.5rem;">
+          You can be part of more than one department. Here are others you haven't joined yet.
+        </p>
+        <div class="dept-grid">
+          <% otherDepts.forEach(function(dept) { %>
+            <a href="/departments/<%= dept.id %>" class="dept-card">
+              <div class="dept-icon">
+                <%= deptIcons[dept.name] || '⚖️' %>
+              </div>
+              <h3><%= dept.name %></h3>
+              <p><%= dept.description ? dept.description.substring(0,90) + '…' : 'Click to learn more about this department.' %></p>
+              <span class="dept-arrow">Explore &nbsp;&#8594;</span>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+
+  <% } else { %>
+
+    <!-- New member: not part of any department yet -->
+    <div class="admin-card" style="text-align:center;padding:3rem 2rem;margin-bottom:2.5rem;">
+      <p style="font-size:2.2rem;margin-bottom:0.75rem;">🧭</p>
+      <h3 style="border-bottom:none;padding-bottom:0;margin-bottom:0.75rem;">You haven't joined a department yet</h3>
+      <p style="color:var(--text-muted);font-size:0.88rem;max-width:480px;margin:0 auto 1.75rem;">
+        Departments are where the real work, events, and community happen. Pick one (or more!) below to get started.
+      </p>
+      <a href="/#departments" class="btn-primary">Browse Departments</a>
+    </div>
+
+    <div class="admin-card">
+      <h3>All Departments</h3>
+      <div class="dept-grid">
+        <% if (departments && departments.length) { %>
+          <% departments.forEach(function(dept) { %>
+            <a href="/departments/<%= dept.id %>" class="dept-card">
+              <div class="dept-icon">
+                <%= deptIcons[dept.name] || '⚖️' %>
+              </div>
+              <h3><%= dept.name %></h3>
+              <p><%= dept.description ? dept.description.substring(0,90) + '…' : 'Click to learn more about this department.' %></p>
+              <span class="dept-arrow">Explore &nbsp;&#8594;</span>
+            </a>
+          <% }); %>
+        <% } else { %>
+          <p style="color:var(--text-muted);padding:2rem;">No departments found.</p>
+        <% } %>
+      </div>
+    </div>
+
+  <% } %>
+
+</div>
+
+<%- include('partials/footer') %>

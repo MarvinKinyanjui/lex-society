@@ -1,0 +1,514 @@
+<%- include('../partials/header', { title: 'Manage Merchandise', user: user, departments: [] }) %>
+
+<div class="admin-page">
+
+  <div class="admin-header">
+    <div>
+      <div class="section-label">Merchandise Admin</div>
+      <h1 class="section-title" style="font-size:1.8rem;">Manage Products</h1>
+      <p style="color:var(--text-muted);font-size:0.82rem;margin-top:0.3rem;">
+        Add products, edit prices and upload multiple photos.
+      </p>
+    </div>
+    <button class="btn-primary" id="showAddForm">+ Add New Product</button>
+  </div>
+
+  <!-- Alerts -->
+  <% if (success) { %>
+    <div class="alert" style="border-color:#27ae60;background:rgba(39,174,96,0.1);color:#2ecc71;margin-bottom:1.5rem;">✓ <%= success %></div>
+  <% } %>
+  <% if (error) { %>
+    <div class="alert alert-error" style="margin-bottom:1.5rem;">⚠ <%= error %></div>
+  <% } %>
+
+  <!-- ══ ADD FORM (hidden by default) ══ -->
+  <div class="admin-card" id="addFormCard" style="display:none;margin-bottom:2rem;">
+    <h3>Add New Product</h3>
+    <form action="/merch/add" method="POST" enctype="multipart/form-data">
+      <div class="merch-form-grid">
+
+        <div class="form-group">
+          <label>Product Name *</label>
+          <input type="text" name="name" placeholder="e.g. Lex Society Hoodie – Black" required />
+        </div>
+
+        <div class="form-group">
+          <label>Category *</label>
+          <select name="category" required>
+            <option value="">— Select —</option>
+            <option value="Caps">Caps</option>
+            <option value="Hats">Hats</option>
+            <option value="Tees">Tees</option>
+            <option value="Hoodies">Hoodies</option>
+            <option value="Shoes">Shoes</option>
+            <option value="Flasks">Flasks &amp; Drinkware</option>
+            <option value="Notebooks">Notebooks</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Price (KES) *</label>
+          <input type="number" name="price" placeholder="e.g. 2500" min="1" required />
+        </div>
+
+        <div class="form-group">
+          <label>In Stock</label>
+          <select name="in_stock">
+            <option value="1">Yes — Available</option>
+            <option value="0">No — Out of Stock</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Description <span style="font-weight:300;color:var(--text-muted);">(optional)</span></label>
+          <input type="text" name="description" placeholder="Short product description…" />
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Product Photos <span style="font-weight:300;color:var(--text-muted);">(select multiple)</span></label>
+          <div class="upload-zone">
+            <input type="file" name="images" id="addImagesInput"
+                   accept="image/jpeg,image/png,image/webp"
+                   multiple style="display:none;" />
+            <label for="addImagesInput" class="upload-placeholder">
+              <span style="font-size:2.5rem;">📷</span>
+              <span>Click to select photos</span>
+              <span style="font-size:0.68rem;letter-spacing:0.1em;color:var(--text-muted);">JPG, PNG or WEBP · max 5MB each · multiple allowed</span>
+            </label>
+            <div id="addPreviewStrip" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;"></div>
+          </div>
+        </div>
+
+      </div>
+      <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+        <button type="submit" class="btn-primary" style="font-size:0.72rem;padding:12px 28px;">Add Product</button>
+        <button type="button" class="btn-secondary" id="cancelAdd" style="font-size:0.72rem;padding:12px 28px;">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ══ PRODUCT LIST ══ -->
+  <% if (!items || items.length === 0) { %>
+    <div class="admin-card" style="text-align:center;padding:3rem;">
+      <p style="font-size:2.5rem;margin-bottom:1rem;">🛍️</p>
+      <p style="color:var(--text-muted);">No products yet. Click <strong style="color:var(--gold);">+ Add New Product</strong> above.</p>
+    </div>
+  <% } else { %>
+
+    <% var categories = ['All'].concat([...new Set(items.map(function(i){return i.category;}))].sort()); %>
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+      <% categories.forEach(function(cat,i) { %>
+        <button class="shop-tab <%= i===0?'active':'' %>" data-filter="<%= cat %>">
+          <%= cat %><% if (cat !== 'All') { %> (<%= items.filter(function(x){return x.category===cat;}).length %>)<% } %>
+        </button>
+      <% }); %>
+    </div>
+
+    <div class="merch-manage-grid" id="merchGrid">
+      <% items.forEach(function(item) { %>
+        <div class="merch-manage-card" data-cat="<%= item.category %>">
+          <div class="merch-manage-img">
+            <img src="/images/<%= item.image %>" alt="<%= item.name %>"
+                 onerror="this.src='/images/logo.jpeg'" />
+            <% if (!item.in_stock) { %>
+              <span class="oos-badge">Out of Stock</span>
+            <% } %>
+          </div>
+          <div class="merch-manage-info">
+            <span class="product-cat"><%= item.category %></span>
+            <h4 class="product-name"><%= item.name %></h4>
+            <% if (item.description) { %>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.4rem;"><%= item.description %></p>
+            <% } %>
+            <span class="product-price">KES <%= item.price.toLocaleString() %></span>
+          </div>
+          <div class="merch-manage-actions">
+            <button class="btn-sm edit-btn"
+              data-id="<%= item.id %>"
+              data-name="<%= item.name %>"
+              data-category="<%= item.category %>"
+              data-price="<%= item.price %>"
+              data-description="<%= item.description || '' %>"
+              data-instock="<%= item.in_stock %>"
+              data-image="<%= item.image %>">✏️ Edit</button>
+            <form class="delete-form" action="/merch/delete/<%= item.id %>"
+                  method="POST" style="display:inline;" data-name="<%= item.name %>">
+              <button type="submit" class="btn-sm"
+                style="background:#c0392b;border-color:#c0392b;color:#fff;">🗑 Delete</button>
+            </form>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+  <% } %>
+
+</div><!-- /.admin-page -->
+
+<!-- ══ EDIT MODAL (hidden until edit clicked) ══ -->
+<div class="merch-modal-bg" id="editModalBg">
+  <div class="merch-modal">
+    <button class="merch-modal-close" id="closeEditModal">&#10005;</button>
+    <h3 class="merch-modal-title">Edit Product</h3>
+
+    <form id="editForm" action="/merch/edit/0" method="POST" enctype="multipart/form-data">
+      <div class="merch-form-grid">
+
+        <div class="form-group">
+          <label>Product Name *</label>
+          <input type="text" name="name" id="editName" required />
+        </div>
+
+        <div class="form-group">
+          <label>Category *</label>
+          <select name="category" id="editCategory" required>
+            <option value="Caps">Caps</option>
+            <option value="Hats">Hats</option>
+            <option value="Tees">Tees</option>
+            <option value="Hoodies">Hoodies</option>
+            <option value="Shoes">Shoes</option>
+            <option value="Flasks">Flasks &amp; Drinkware</option>
+            <option value="Notebooks">Notebooks</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Price (KES) *</label>
+          <input type="number" name="price" id="editPrice" min="1" required />
+        </div>
+
+        <div class="form-group">
+          <label>In Stock</label>
+          <select name="in_stock" id="editInStock">
+            <option value="1">Yes — Available</option>
+            <option value="0">No — Out of Stock</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Description</label>
+          <input type="text" name="description" id="editDescription" placeholder="Short product description…" />
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Replace / Add Photos <span style="font-weight:300;color:var(--text-muted);">(leave empty to keep current · multiple allowed)</span></label>
+          <div class="upload-zone">
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:0.75rem;">
+              <img id="editCurrentImg" src="" alt="Current"
+                   style="width:72px;height:72px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;" />
+              <div>
+                <input type="file" name="images" id="editImagesInput"
+                       accept="image/jpeg,image/png,image/webp"
+                       multiple style="display:none;" />
+                <label for="editImagesInput" class="btn-sm btn-sm-outline" style="cursor:pointer;display:inline-block;">
+                  📷 Upload New Photo(s)
+                </label>
+                <p style="font-size:0.68rem;color:var(--text-muted);margin-top:0.4rem;">Select multiple files at once</p>
+              </div>
+            </div>
+            <div id="editPreviewStrip" style="display:flex;gap:0.5rem;flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+        <button type="submit" class="btn-primary" style="font-size:0.72rem;padding:12px 28px;">Save Changes</button>
+        <button type="button" id="cancelEdit" class="btn-secondary" style="font-size:0.72rem;padding:12px 28px;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script id="itemsData" type="application/json"><%- JSON.stringify(items) %></script>
+
+<%- include('../partials/footer') %>
+
+<style>
+/* ── Modal ── */
+.merch-modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 5000;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+.merch-modal-bg.open { display: flex; }
+
+.merch-modal {
+  background: var(--black-card);
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2.5rem;
+  position: relative;
+  animation: fadeInUp 0.25s ease;
+}
+.merch-modal::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--gold), transparent);
+}
+.merch-modal-close {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--gold);
+  width: 32px; height: 32px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s;
+}
+.merch-modal-close:hover { background: var(--gold); color: var(--black); }
+.merch-modal-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  color: var(--white);
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Form grid ── */
+.merch-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.merch-form-grid .form-group { margin: 0; }
+.merch-form-grid label {
+  display: block;
+  font-size: 0.6rem; font-weight: 600;
+  letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 0.45rem;
+}
+.merch-form-grid input,
+.merch-form-grid select {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(201,168,76,0.2);
+  color: var(--white);
+  font-family: 'Raleway', sans-serif;
+  font-size: 0.88rem;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.3s;
+  border-radius: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.merch-form-grid input:focus,
+.merch-form-grid select:focus { border-color: var(--gold); background: rgba(201,168,76,0.04); }
+.merch-form-grid select option { background: var(--black-card); }
+
+/* ── Upload zone ── */
+.upload-zone {
+  border: 1px dashed rgba(201,168,76,0.3);
+  padding: 1.25rem;
+  transition: border-color 0.3s;
+}
+.upload-zone:hover { border-color: var(--gold); }
+.upload-placeholder {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.4rem;
+  color: var(--text-muted); font-size: 0.82rem;
+  cursor: pointer; padding: 0.5rem;
+}
+.upload-placeholder:hover { color: var(--gold); }
+
+/* ── Preview strip ── */
+.preview-thumb {
+  position: relative;
+  width: 72px; height: 72px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.preview-thumb .remove-thumb {
+  position: absolute; top: 1px; right: 1px;
+  width: 16px; height: 16px;
+  background: rgba(192,57,43,0.9);
+  border: none; color: #fff;
+  font-size: 0.6rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── Product grid ── */
+.merch-manage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px,1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+.merch-manage-card {
+  background: var(--black-card);
+  display: flex; flex-direction: column;
+  transition: background 0.3s;
+}
+.merch-manage-card:hover { background: var(--black-hover); }
+.merch-manage-img {
+  position: relative; height: 200px; overflow: hidden;
+}
+.merch-manage-img img {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+  transition: transform 0.4s;
+}
+.merch-manage-card:hover .merch-manage-img img { transform: scale(1.04); }
+.oos-badge {
+  position: absolute; top: 0.75rem; right: 0.75rem;
+  background: rgba(192,57,43,0.9); color: #fff;
+  font-size: 0.58rem; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  padding: 3px 8px;
+}
+.merch-manage-info { padding: 1rem 1.25rem 0.5rem; flex: 1; }
+.merch-manage-actions {
+  padding: 0.6rem 1.25rem 1.25rem;
+  display: flex; gap: 0.5rem;
+}
+.ejs-hidden { display: none !important; }
+
+@media (max-width: 600px) { .merch-form-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+var allItems = JSON.parse(document.getElementById('itemsData').textContent || '[]');
+
+// ── Show/hide add form ────────────────────────────────────────────
+document.getElementById('showAddForm').addEventListener('click', function() {
+  var f = document.getElementById('addFormCard');
+  var isOpen = f.style.display !== 'none';
+  f.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.getElementById('cancelAdd').addEventListener('click', function() {
+  document.getElementById('addFormCard').style.display = 'none';
+});
+
+// ── Multi-image preview helper ────────────────────────────────────
+function buildPreviews(input, stripId) {
+  var strip = document.getElementById(stripId);
+  strip.innerHTML = '';
+  var files = Array.from(input.files);
+  files.forEach(function(file, i) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var wrap = document.createElement('div');
+      wrap.className = 'preview-thumb';
+      var img = document.createElement('img');
+      img.src = e.target.result;
+      var btn = document.createElement('button');
+      btn.className = 'remove-thumb';
+      btn.type = 'button';
+      btn.textContent = '✕';
+      btn.addEventListener('click', function() {
+        // Remove file from DataTransfer
+        var dt = new DataTransfer();
+        Array.from(input.files).forEach(function(f, j) { if (j !== i) dt.items.add(f); });
+        input.files = dt.files;
+        buildPreviews(input, stripId);
+      });
+      wrap.appendChild(img);
+      wrap.appendChild(btn);
+      strip.appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('addImagesInput').addEventListener('change', function() {
+  buildPreviews(this, 'addPreviewStrip');
+});
+document.getElementById('editImagesInput').addEventListener('change', function() {
+  buildPreviews(this, 'editPreviewStrip');
+});
+
+// ── Open edit modal ───────────────────────────────────────────────
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('.edit-btn');
+  if (!btn) return;
+
+  var id   = btn.getAttribute('data-id');
+  var name = btn.getAttribute('data-name');
+  var cat  = btn.getAttribute('data-category');
+  var price= btn.getAttribute('data-price');
+  var desc = btn.getAttribute('data-description');
+  var stock= btn.getAttribute('data-instock');
+  var img  = btn.getAttribute('data-image');
+
+  // Populate form
+  document.getElementById('editForm').action       = '/merch/edit/' + id;
+  document.getElementById('editName').value        = name;
+  document.getElementById('editPrice').value       = price;
+  document.getElementById('editDescription').value = desc;
+  document.getElementById('editInStock').value     = stock === '1' ? '1' : '0';
+  document.getElementById('editCurrentImg').src    = '/images/' + img;
+  document.getElementById('editPreviewStrip').innerHTML = '';
+  document.getElementById('editImagesInput').value = '';
+
+  // Set category
+  var sel = document.getElementById('editCategory');
+  for (var i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === cat) { sel.selectedIndex = i; break; }
+  }
+
+  // Show modal
+  document.getElementById('editModalBg').classList.add('open');
+  document.body.style.overflow = 'hidden';
+});
+
+// ── Close edit modal ──────────────────────────────────────────────
+function closeEdit() {
+  document.getElementById('editModalBg').classList.remove('open');
+  document.body.style.overflow = '';
+  document.getElementById('editPreviewStrip').innerHTML = '';
+}
+document.getElementById('closeEditModal').addEventListener('click', closeEdit);
+document.getElementById('cancelEdit').addEventListener('click', closeEdit);
+document.getElementById('editModalBg').addEventListener('click', function(e) {
+  if (e.target === this) closeEdit();
+});
+
+// ── Guard: don't submit edit form with id=0 ───────────────────────
+document.getElementById('editForm').addEventListener('submit', function(e) {
+  if (this.action.endsWith('/merch/edit/0')) {
+    e.preventDefault();
+    alert('Please click the Edit button on a product first.');
+  }
+});
+
+// ── Category filter ───────────────────────────────────────────────
+document.querySelectorAll('.shop-tab[data-filter]').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.shop-tab[data-filter]').forEach(function(t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    var filter = tab.getAttribute('data-filter');
+    document.querySelectorAll('.merch-manage-card').forEach(function(card) {
+      card.style.display = (filter === 'All' || card.getAttribute('data-cat') === filter) ? '' : 'none';
+    });
+  });
+});
+
+// ── Delete confirm ────────────────────────────────────────────────
+document.addEventListener('submit', function(e) {
+  var form = e.target.closest('.delete-form');
+  if (form && !confirm('Delete "' + (form.getAttribute('data-name') || 'this product') + '"?')) {
+    e.preventDefault();
+  }
+});
+
+// ── Clear stale URL params ────────────────────────────────────────
+if (window.location.search) {
+  window.history.replaceState({}, document.title, window.location.pathname);
+}
+</script>

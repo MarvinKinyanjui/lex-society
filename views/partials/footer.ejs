@@ -1,0 +1,113 @@
+<footer>
+  <div class="footer-inner">
+
+    <div class="footer-about">
+      <div class="footer-logo">
+        <img src="/images/logo.jpeg" alt="Lex Society Logo" class="footer-logo-img" />
+        <span class="footer-brand">LEX SOCIETY</span>
+      </div>
+      <p class="footer-tagline">"To build a generation of bold, ethical, knowledgeable, and impactful legal minds committed to justice, leadership, and societal transformation."</p>
+      <div class="footer-socials">
+        <a href="https://instagram.com/lex_society1" target="_blank" class="social-btn"><span>📷</span> @lex_society1</a>
+        <a href="https://twitter.com/lex_society1" target="_blank" class="social-btn"><span>𝕏</span> LEX SOCIETY</a>
+        <a href="mailto:lexsociety1@gmail.com" class="social-btn"><span>✉</span> lexsociety1@gmail.com</a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/#about">About Us</a></li>
+        <li><a href="/#departments">Departments</a></li>
+        <li><a href="/auth/signup">Join Society</a></li>
+        <li><a href="/auth/login">Member Login</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h4>Core Values</h4>
+      <ul>
+        <li><a href="#">Integrity</a></li>
+        <li><a href="#">Excellence</a></li>
+        <li><a href="#">Justice</a></li>
+        <li><a href="#">Leadership</a></li>
+        <li><a href="#">Service</a></li>
+        <li><a href="#">Unity</a></li>
+        <li><a href="#">Professionalism</a></li>
+        <li><a href="#">Innovation</a></li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="footer-bottom">
+    <span>&copy; <%= new Date().getFullYear() %> Lex Society &mdash; All Rights Reserved</span>
+    <span class="footer-motto">Integrity &bull; Excellence &bull; Justice</span>
+  </div>
+</footer>
+
+<!-- All JS at the very bottom -->
+<script>
+(function () {
+  // ── Dropdown toggle ──
+  var toggle = document.getElementById('deptToggle');
+  var menu   = document.getElementById('deptMenu');
+  if (toggle && menu) {
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', function () {
+      menu.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    });
+    menu.addEventListener('click', function (e) { e.stopPropagation(); });
+  }
+
+  // ── About Us smooth scroll ──
+  document.querySelectorAll('.nav-anchor').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var href     = link.getAttribute('href');
+      var hash     = href.split('#')[1];
+      var basePath = href.split('#')[0];
+      if (basePath === '' || basePath === window.location.pathname) {
+        var target = document.getElementById(hash);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+  });
+
+  // ── Carousel ──
+  var track   = document.getElementById('carouselTrack');
+  var btnPrev = document.getElementById('carouselPrev');
+  var btnNext = document.getElementById('carouselNext');
+  if (track && btnPrev && btnNext) {
+    var slides  = track.querySelectorAll('.carousel-slide');
+    var current = 0;
+    function getVisible() {
+      var slideW = slides[0].offsetWidth + 2;
+      return Math.max(1, Math.floor(track.parentElement.offsetWidth / slideW));
+    }
+    function move(dir) {
+      var visible = getVisible();
+      current = Math.max(0, Math.min(current + dir, slides.length - visible));
+      track.style.transform = 'translateX(-' + (current * (slides[0].offsetWidth + 2)) + 'px)';
+    }
+    btnNext.addEventListener('click', function () { move(1); });
+    btnPrev.addEventListener('click', function () { move(-1); });
+  }
+
+  // ── Dept page hero background ──
+  var hero = document.getElementById('deptHero');
+  if (hero) {
+    hero.style.backgroundImage = "url('" + hero.getAttribute('data-img') + "')";
+  }
+})();
+</script>
+</body>
+</html>

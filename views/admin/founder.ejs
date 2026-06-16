@@ -1,0 +1,558 @@
+<%- include('../partials/header', { title: 'Admin Dashboard', user: user, departments: (typeof departments !== 'undefined' ? departments : []) }) %>
+
+<div class="admin-page">
+
+  <!-- ── Header ── -->
+  <div class="admin-header">
+    <div>
+      <div class="section-label">Super Admin</div>
+      <h1 class="section-title" style="font-size:2rem;">Founder Dashboard</h1>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.4rem;">
+        Signed in as <strong style="color:var(--gold);"><%= user.name %></strong>
+        &nbsp;·&nbsp; <span style="color:var(--gold);text-transform:uppercase;font-size:0.7rem;letter-spacing:0.2em;"><%= user.role.replace('_',' ') %></span>
+      </p>
+    </div>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <a href="/auth/change-password" class="btn-secondary" style="font-size:0.7rem;padding:9px 20px;">🔑 Change Password</a>
+      <a href="/merch/manage" class="btn-primary" style="font-size:0.7rem;padding:9px 20px;">🛍️ Manage Merchandise</a>
+    </div>
+  </div>
+
+  <!-- ── Stats Overview ── -->
+  <div class="stats-row" style="margin-bottom:2.5rem;">
+    <div class="stat-card">
+      <div class="stat-number"><%= departments.length %></div>
+      <div class="stat-label">Departments</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number"><%= users.filter(function(u){return u.role==='member';}).length %></div>
+      <div class="stat-label">Members</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number"><%= users.filter(function(u){return u.role==='dept_head';}).length %></div>
+      <div class="stat-label">Dept Heads</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number"><%= orders.length %></div>
+      <div class="stat-label">Orders</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number" id="totalViews"><%= departments.reduce(function(s,d){return s+(d.live_views||0);},0) %></div>
+      <div class="stat-label">Total Page Views</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number"><%= auditLogs.length %></div>
+      <div class="stat-label">Audit Records</div>
+    </div>
+  </div>
+
+  <!-- ── Tabs ── -->
+  <div class="admin-tabs">
+    <button class="admin-tab active" data-tab="overview">📊 Overview</button>
+    <button class="admin-tab" data-tab="members">🆕 New Members</button>
+    <button class="admin-tab" data-tab="departments">🏛️ Departments</button>
+    <button class="admin-tab" data-tab="heads">👤 Dept Heads</button>
+    <button class="admin-tab" data-tab="users">👥 Users</button>
+    <button class="admin-tab" data-tab="audit">📋 Audit Log</button>
+    <button class="admin-tab" data-tab="orders">🛍️ Orders</button>
+  </div>
+
+  <!-- ══ OVERVIEW ══ -->
+  <div class="tab-panel active" id="tab-overview">
+
+    <div class="admin-grid" style="grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:2rem;">
+
+      <!-- Dept head activity -->
+      <div class="admin-card">
+        <h3>Department Head Login Activity</h3>
+        <% if (deptHeads.length === 0) { %>
+          <p style="color:var(--text-muted);font-size:0.82rem;padding:1rem 0;">No department heads found. Run <code>node setup.js</code> first.</p>
+        <% } else { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Department</th><th>Last Login</th><th>Status</th></tr></thead>
+            <tbody>
+              <% deptHeads.forEach(function(h) {
+                var ll = h.last_login ? new Date(h.last_login) : null;
+                var hrs = ll ? (Date.now() - ll.getTime()) / 36e5 : Infinity;
+                var status = !ll ? 'Never' : hrs < 24 ? 'Active Today' : hrs < 168 ? 'This Week' : 'Inactive';
+                var cls = status==='Active Today' ? 'badge-success' : status==='Never'||status==='Inactive' ? 'badge-inactive' : '';
+              %>
+              <tr>
+                <td><%= h.name %></td>
+                <td style="font-size:0.75rem;color:var(--text-muted);"><%= h.dept_name || '—' %></td>
+                <td style="font-size:0.72rem;">
+                  <%= ll ? ll.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Never logged in' %>
+                </td>
+                <td><span class="badge <%= cls %>"><%= status %></span></td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- Recent audit actions -->
+      <div class="admin-card">
+        <h3>Recent Actions</h3>
+        <% if (auditLogs.length === 0) { %>
+          <p style="color:var(--text-muted);font-size:0.82rem;padding:1rem 0;">No actions recorded yet. Activity will appear here as users interact.</p>
+        <% } else { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead>
+            <tbody>
+              <% auditLogs.slice(0,8).forEach(function(log) { %>
+              <tr>
+                <td style="font-size:0.7rem;white-space:nowrap;">
+                  <%= new Date(log.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) %>
+                </td>
+                <td style="font-size:0.78rem;"><%= log.user_name %></td>
+                <td><code><%= log.action %></code></td>
+                <td style="font-size:0.72rem;color:var(--text-muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><%= log.detail || '—' %></td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+        <% if (auditLogs.length > 8) { %>
+          <button class="btn-sm btn-sm-outline goto-tab" data-goto="audit" style="margin-top:1rem;width:100%;">View Full Audit Log →</button>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Recently joined members preview -->
+    <div class="admin-card" style="margin-bottom:2rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h3 style="margin:0;padding:0;border:none;">🆕 Recently Joined Members</h3>
+        <button class="btn-sm btn-sm-outline goto-tab" data-goto="members">View All →</button>
+      </div>
+      <% if (!newMembers || newMembers.length === 0) { %>
+        <p style="color:var(--text-muted);font-size:0.82rem;padding:0.5rem 0;">No new members yet.</p>
+      <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Departments</th></tr></thead>
+          <tbody>
+            <% newMembers.slice(0,5).forEach(function(m) { %>
+            <tr>
+              <td><%= m.name %></td>
+              <td style="font-size:0.75rem;color:var(--gold);"><%= m.email %></td>
+              <td style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap;">
+                <%= m.created_at ? new Date(m.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—' %>
+              </td>
+              <td>
+                <% if (m.departments && m.departments.length) { %>
+                  <% m.departments.forEach(function(dn) { %><span class="badge" style="margin:2px;display:inline-block;"><%= dn %></span><% }); %>
+                <% } else { %>
+                  <span style="color:var(--text-muted);font-size:0.75rem;">None yet</span>
+                <% } %>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- Dept view counts -->
+    <div class="admin-card">
+      <h3>Department Page Views</h3>
+      <div class="dept-views-grid">
+        <% departments.forEach(function(d) { %>
+          <div class="dept-view-card">
+            <div class="dept-view-name"><%= d.name %></div>
+            <div class="dept-view-count live-counter" data-dept="<%= d.id %>"><%= d.live_views || 0 %></div>
+            <div class="dept-view-label">views</div>
+            <div class="dept-view-members"><%= d.member_count || 0 %> members</div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ NEW MEMBERS ══ -->
+  <div class="tab-panel" id="tab-members">
+    <div class="admin-card">
+      <h3>Recently Joined Members</h3>
+      <p style="color:var(--text-muted);font-size:0.78rem;margin-bottom:1.5rem;">
+        The most recently registered members and the departments they have signed up for.
+      </p>
+
+      <% if (!newMembers || newMembers.length === 0) { %>
+        <div style="text-align:center;padding:3rem;border:1px dashed var(--border);">
+          <p style="color:var(--text-muted);">No new members yet.</p>
+        </div>
+      <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Institution</th><th>Joined</th><th>Departments Joined</th></tr>
+          </thead>
+          <tbody>
+            <% newMembers.forEach(function(m) { %>
+            <tr>
+              <td><%= m.name %></td>
+              <td style="font-size:0.75rem;color:var(--gold);"><%= m.email %></td>
+              <td style="font-size:0.78rem;color:var(--text-muted);"><%= m.institution || '—' %></td>
+              <td style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap;">
+                <%= m.created_at ? new Date(m.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—' %>
+              </td>
+              <td>
+                <% if (m.departments && m.departments.length) { %>
+                  <% m.departments.forEach(function(dn) { %>
+                    <span class="badge" style="margin:2px;display:inline-block;"><%= dn %></span>
+                  <% }); %>
+                <% } else { %>
+                  <span style="color:var(--text-muted);font-size:0.75rem;">No departments yet</span>
+                <% } %>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- ══ DEPARTMENTS ══ -->
+  <div class="tab-panel" id="tab-departments">
+
+    <div class="admin-card" style="margin-bottom:2rem;">
+      <h3>All Departments</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Department</th><th>Head</th><th>Members</th><th>Views</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <% departments.forEach(function(d) { %>
+            <tr>
+              <td><a href="/departments/<%= d.id %>" style="color:var(--gold);"><%= d.name %></a></td>
+              <td style="font-size:0.78rem;"><%= d.head_name || '<span style="color:var(--text-muted);">Unassigned</span>' %></td>
+              <td><%= d.member_count || 0 %></td>
+              <td><span class="live-counter" data-dept="<%= d.id %>"><%= d.live_views || 0 %></span></td>
+              <td>
+                <button class="btn-sm btn-sm-outline edit-dept-btn"
+                  data-id="<%= d.id %>"
+                  data-name="<%= d.name %>"
+                  data-desc="<%= (d.description || '').substring(0,200) %>"
+                  data-email="<%= d.contact_email || '' %>">Edit</button>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Edit dept form -->
+    <div class="admin-card" id="editDeptCard" style="display:none;">
+      <h3>Edit Department</h3>
+      <form action="/admin/founder/edit-department" method="POST">
+        <input type="hidden" name="dept_id" id="editDeptId" />
+        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:0.4rem;">Department Name</label>
+            <input type="text" name="name" id="editDeptName" required style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.88rem;padding:10px 14px;outline:none;border-radius:0;" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:0.4rem;">Contact Email</label>
+            <input type="email" name="contact_email" id="editDeptEmail" style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.88rem;padding:10px 14px;outline:none;border-radius:0;" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:0.4rem;">Description</label>
+            <textarea name="description" id="editDeptDesc" rows="4" style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.88rem;padding:10px 14px;outline:none;resize:vertical;border-radius:0;"></textarea>
+          </div>
+          <div style="display:flex;gap:0.75rem;">
+            <button type="submit" class="btn-sm">Save Changes</button>
+            <button type="button" class="btn-sm btn-sm-outline" id="cancelEditBtn">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- ══ DEPT HEADS ══ -->
+  <div class="tab-panel" id="tab-heads">
+    <div class="admin-grid" style="grid-template-columns:1fr 1fr;gap:2rem;">
+
+      <!-- Current heads -->
+      <div class="admin-card">
+        <h3>Current Department Heads</h3>
+        <% var heads = users.filter(function(u){return u.role==='dept_head';}); %>
+        <% if (heads.length === 0) { %>
+          <p style="color:var(--text-muted);font-size:0.82rem;">No department heads assigned yet.</p>
+        <% } else { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Department</th><th>Last Login</th><th>Remove</th></tr></thead>
+            <tbody>
+              <% heads.forEach(function(u) {
+                var dept = departments.find(function(d){return d.id===u.department_id;});
+              %>
+              <tr>
+                <td>
+                  <div style="font-size:0.85rem;"><%= u.name %></div>
+                  <div style="font-size:0.7rem;color:var(--gold);"><%= u.email %></div>
+                </td>
+                <td style="font-size:0.75rem;"><%= dept ? dept.name : '—' %></td>
+                <td style="font-size:0.7rem;color:var(--text-muted);">
+                  <%= u.last_login ? new Date(u.last_login).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : 'Never' %>
+                </td>
+                <td>
+                  <form action="/admin/founder/remove-head" method="POST" onsubmit="return confirm('Remove <%= u.name %> as dept head?')">
+                    <input type="hidden" name="user_id"       value="<%= u.id %>" />
+                    <input type="hidden" name="department_id" value="<%= u.department_id %>" />
+                    <button type="submit" class="btn-sm" style="background:#c0392b;border-color:#c0392b;color:#fff;">Remove</button>
+                  </form>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- Assign head form -->
+      <div class="admin-card">
+        <h3>Assign Department Head</h3>
+        <form action="/admin/founder/assign-head" method="POST">
+          <div style="display:flex;flex-direction:column;gap:0.85rem;">
+            <div>
+              <label style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:0.4rem;">Select User</label>
+              <select name="user_id" required style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.85rem;padding:10px 12px;outline:none;border-radius:0;">
+                <option value="">— Choose a user —</option>
+                <% users.filter(function(u){return ['member','dept_head'].includes(u.role);}).forEach(function(u) { %>
+                  <option value="<%= u.id %>"><%= u.name %> — <%= u.email %> [<%= u.role %>]</option>
+                <% }); %>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:0.4rem;">Select Department</label>
+              <select name="department_id" required style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.85rem;padding:10px 12px;outline:none;border-radius:0;">
+                <option value="">— Choose a department —</option>
+                <% departments.forEach(function(d) { %>
+                  <option value="<%= d.id %>"><%= d.name %><%= d.head_name ? ' ('+d.head_name+')' : ' (unassigned)' %></option>
+                <% }); %>
+              </select>
+            </div>
+            <button type="submit" class="btn-sm" style="width:100%;padding:12px;">Assign as Department Head</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ USERS ══ -->
+  <div class="tab-panel" id="tab-users">
+    <div class="admin-card">
+      <h3>All Registered Users (<%= users.length %>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last Login</th><th>Delete</th></tr></thead>
+          <tbody>
+            <% users.forEach(function(u) { %>
+            <tr>
+              <td><%= u.name %></td>
+              <td style="font-size:0.75rem;color:var(--gold);"><%= u.email %></td>
+              <td><span class="badge <%= u.role %>"><%= u.role.replace('_',' ') %></span></td>
+              <td style="font-size:0.72rem;color:var(--text-muted);">
+                <%= u.last_login ? new Date(u.last_login).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Never' %>
+              </td>
+              <td>
+                <% if (u.role !== 'founder' && u.role !== 'exec_coordinator') { %>
+                <form action="/admin/founder/delete-user" method="POST" onsubmit="return confirm('Permanently delete <%= u.name %>?')">
+                  <input type="hidden" name="user_id" value="<%= u.id %>" />
+                  <button type="submit" class="btn-sm" style="background:#c0392b;border-color:#c0392b;color:#fff;padding:4px 10px;font-size:0.6rem;">Delete</button>
+                </form>
+                <% } else { %>
+                  <span style="font-size:0.65rem;color:var(--text-muted);">Protected</span>
+                <% } %>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ AUDIT LOG ══ -->
+  <div class="tab-panel" id="tab-audit">
+    <div class="admin-card">
+      <h3>Full Audit Log — Non-Repudiation Record</h3>
+      <p style="color:var(--text-muted);font-size:0.78rem;margin-bottom:1.5rem;">
+        Every significant action by every user — members, department heads, and admins — timestamped with identity and IP address.
+      </p>
+      <% if (auditLogs.length === 0) { %>
+        <div style="text-align:center;padding:3rem;border:1px dashed var(--border);">
+          <p style="color:var(--text-muted);">No audit records yet. Records appear as users log in and take actions.</p>
+        </div>
+      <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Detail</th><th>IP</th></tr>
+          </thead>
+          <tbody>
+            <% auditLogs.forEach(function(log) { %>
+            <tr>
+              <td style="font-size:0.7rem;white-space:nowrap;color:var(--text-muted);">
+                <%= new Date(log.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}) %>
+              </td>
+              <td>
+                <div style="font-size:0.82rem;"><%= log.user_name %></div>
+                <div style="font-size:0.68rem;color:var(--gold);"><%= log.user_email %></div>
+              </td>
+              <td><span class="badge <%= log.user_role %>"><%= log.user_role.replace('_',' ') %></span></td>
+              <td><code><%= log.action %></code></td>
+              <td style="font-size:0.75rem;color:var(--text-muted);max-width:260px;"><%= log.detail || '—' %></td>
+              <td style="font-size:0.68rem;color:var(--text-muted);"><%= log.ip_address || '—' %></td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- ══ ORDERS ══ -->
+  <div class="tab-panel" id="tab-orders">
+    <div class="admin-card">
+      <h3>Merchandise Orders (<%= orders.length %>)</h3>
+      <% if (orders.length === 0) { %>
+        <div style="text-align:center;padding:3rem;border:1px dashed var(--border);">
+          <p style="color:var(--text-muted);">No orders yet.</p>
+        </div>
+      <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Product</th><th>Buyer</th><th>Phone</th><th>Qty</th><th>Total (KES)</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            <% orders.forEach(function(o) { %>
+            <tr>
+              <td style="color:var(--text-muted);font-size:0.72rem;">#<%= o.id %></td>
+              <td style="font-size:0.78rem;"><%= o.product_name %></td>
+              <td>
+                <div style="font-size:0.82rem;"><%= o.buyer_name %></div>
+                <div style="font-size:0.68rem;color:var(--gold);"><%= o.buyer_email %></div>
+              </td>
+              <td style="font-size:0.75rem;"><%= o.buyer_phone %></td>
+              <td><%= o.quantity %> × sz. <%= o.size %></td>
+              <td style="color:var(--gold);font-weight:600;"><%= ((o.price||0)*(o.quantity||1)).toLocaleString() %></td>
+              <td>
+                <form action="/admin/founder/update-order-status" method="POST" style="display:flex;gap:0.4rem;align-items:center;">
+                  <input type="hidden" name="order_id" value="<%= o.id %>" />
+                  <select name="status" style="background:var(--black-card);border:1px solid var(--border);color:var(--white);font-size:0.7rem;padding:4px 8px;border-radius:0;outline:none;">
+                    <option value="pending"   <%=o.status==='pending'   ?'selected':''%>>⏳ Pending</option>
+                    <option value="confirmed" <%=o.status==='confirmed' ?'selected':''%>>✅ Confirmed</option>
+                    <option value="delivered" <%=o.status==='delivered' ?'selected':''%>>📦 Delivered</option>
+                    <option value="cancelled" <%=o.status==='cancelled' ?'selected':''%>>❌ Cancelled</option>
+                  </select>
+                  <button type="submit" class="btn-sm" style="padding:5px 10px;">✓</button>
+                </form>
+              </td>
+              <td style="font-size:0.7rem;white-space:nowrap;color:var(--text-muted);">
+                <%= new Date(o.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+</div><!-- /.admin-page -->
+
+<%- include('../partials/footer') %>
+
+<style>
+.admin-tabs { display:flex; gap:3px; flex-wrap:wrap; margin-bottom:2rem; border-bottom:1px solid var(--border); }
+.admin-tab  { font-family:'Raleway',sans-serif; font-size:0.68rem; font-weight:600; letter-spacing:0.15em; text-transform:uppercase; padding:10px 16px; background:transparent; border:1px solid transparent; border-bottom:none; color:var(--text-muted); cursor:pointer; transition:all 0.25s; margin-bottom:-1px; }
+.admin-tab:hover { color:var(--gold); }
+.admin-tab.active { color:var(--gold); border-color:var(--border); border-bottom-color:var(--black); background:var(--black-card); }
+.tab-panel { display:none; animation: fadeInUp 0.3s ease; }
+.tab-panel.active { display:block; }
+code { background:rgba(201,168,76,0.1); padding:2px 7px; font-family:monospace; font-size:0.72rem; color:var(--gold-light); border-radius:2px; }
+.badge.dept_head { border-color:rgba(201,168,76,0.4); color:var(--gold); }
+.badge.founder, .badge.exec_coordinator { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+.badge.member { border-color:var(--border); color:var(--text-muted); }
+.badge-inactive { border-color:rgba(192,57,43,0.5); color:#e74c3c; background:rgba(192,57,43,0.08); }
+.dept-views-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); margin-top:1rem; }
+.dept-view-card { background:var(--black-card); padding:1.5rem; text-align:center; transition:background 0.3s; }
+.dept-view-card:hover { background:var(--black-hover); }
+.dept-view-name { font-size:0.7rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.5rem; line-height:1.3; }
+.dept-view-count { font-family:'Cinzel',serif; font-size:2rem; color:var(--gold); line-height:1; }
+.dept-view-label { font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--text-muted); margin-top:0.2rem; }
+.dept-view-members { font-size:0.68rem; color:var(--text-muted); margin-top:0.4rem; }
+</style>
+
+<script>
+// "Go to tab" buttons (replaces inline onclick)
+document.querySelectorAll('.goto-tab').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var target = document.querySelector('.admin-tab[data-tab="' + btn.getAttribute('data-goto') + '"]');
+    if (target) target.click();
+  });
+});
+
+// Tab switching
+document.querySelectorAll('.admin-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.admin-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.getAttribute('data-tab')).classList.add('active');
+  });
+});
+
+// Edit dept via data attributes
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('.edit-dept-btn');
+  if (!btn) return;
+  document.getElementById('editDeptId').value    = btn.getAttribute('data-id');
+  document.getElementById('editDeptName').value  = btn.getAttribute('data-name');
+  document.getElementById('editDeptDesc').value  = btn.getAttribute('data-desc');
+  document.getElementById('editDeptEmail').value = btn.getAttribute('data-email');
+  document.getElementById('editDeptCard').style.display = 'block';
+  document.querySelector('[data-tab="departments"]').click();
+  setTimeout(function() {
+    document.getElementById('editDeptCard').scrollIntoView({ behavior:'smooth' });
+  }, 100);
+});
+
+document.getElementById('cancelEditBtn') && document.getElementById('cancelEditBtn').addEventListener('click', function() {
+  document.getElementById('editDeptCard').style.display = 'none';
+});
+
+// Live view counter refresh every 30s
+function refreshLiveViews() {
+  fetch('/admin/founder/live-views')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var total = 0;
+      data.forEach(function(d) {
+        total += d.views || 0;
+        document.querySelectorAll('.live-counter[data-dept="' + d.id + '"]').forEach(function(el) {
+          el.textContent = d.views;
+        });
+      });
+      var tv = document.getElementById('totalViews');
+      if (tv) tv.textContent = total;
+    }).catch(function() {});
+}
+setInterval(refreshLiveViews, 30000);
+</script>

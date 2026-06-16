@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' ? title + ' | Lex Society' : 'Lex Society' %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Cinzel:wght@400;600;700;900&family=Raleway:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <img src="/images/logo.jpeg" alt="Lex Society Logo" class="navbar-logo" />
+    LEX SOCIETY
+  </a>
+
+  <ul class="navbar-links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/#about" class="nav-anchor">About Us</a></li>
+    <li><a href="/articles">Articles</a></li>
+
+    <li class="dropdown" id="deptDropdown">
+      <button class="dropdown-toggle" id="deptToggle" aria-expanded="false">
+        Departments
+      </button>
+      <div class="dropdown-menu" id="deptMenu">
+        <% if (typeof departments !== 'undefined' && departments && departments.length) { %>
+          <% departments.forEach(function(dept) { %>
+            <a href="/departments/<%= dept.id %>"><%= dept.name %></a>
+          <% }); %>
+        <% } else { %>
+          <a href="/#departments">View All Departments</a>
+        <% } %>
+      </div>
+    </li>
+
+    <% if (typeof user !== 'undefined' && user) { %>
+      <% if (user.role === 'dept_head') { %>
+        <li><a href="/admin/dept-head">My Dept</a></li>
+      <% } %>
+      <% if (user.role === 'founder' || user.role === 'exec_coordinator') { %>
+        <li><a href="/admin/founder">Admin</a></li>
+        <li><a href="/merch/manage">Merch</a></li>
+      <% } %>
+      <li><a href="/member/dashboard">Dashboard</a></li>
+      <li><a href="/auth/logout" class="nav-btn">Sign Out</a></li>
+    <% } else { %>
+      <li><a href="/auth/login" class="nav-btn">Login</a></li>
+      <li><a href="/auth/signup" class="nav-btn nav-btn-filled">Join Us</a></li>
+    <% } %>
+  </ul>
+</nav>

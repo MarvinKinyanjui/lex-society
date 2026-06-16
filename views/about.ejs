@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-gold text-4xl font-bold mb-6 text-center">About Lex Society</h1>
+    
+    <section class="mb-8">
+        <h2 class="text-gold text-2xl font-semibold mb-2">Vision</h2>
+        <p class="text-gray-200"><%= vision %></p>
+    </section>
+    
+    <section class="mb-8">
+        <h2 class="text-gold text-2xl font-semibold mb-2">Mission</h2>
+        <p class="text-gray-200"><%= mission %></p>
+    </section>
+    
+    <section class="mb-8">
+        <h2 class="text-gold text-2xl font-semibold mb-4">Core Values</h2>
+        <ul class="list-disc list-inside grid grid-cols-2 gap-2">
+            <% values.forEach(val => { %>
+                <li class="text-gray-200"><%= val %></li>
+            <% }) %>
+        </ul>
+    </section>
+</div>
+
+<%- include('partials/footer') %>

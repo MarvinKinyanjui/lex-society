@@ -1,0 +1,486 @@
+<%- include('../partials/header', { title: 'Department Admin', user: user, departments: [] }) %>
+
+<div class="admin-page">
+
+  <!-- ── Header ── -->
+  <div class="admin-header">
+    <div>
+      <div class="section-label">Admin Panel</div>
+      <h1 class="section-title" style="font-size:1.8rem;">
+        <%= dept ? dept.name : 'Department Head Panel' %>
+      </h1>
+      <p style="color:var(--text-muted);font-size:0.82rem;margin-top:0.3rem;">
+        Welcome, <strong style="color:var(--gold);"><%= user.name %></strong>
+      </p>
+    </div>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <a href="/auth/change-password" class="btn-secondary" style="font-size:0.7rem;padding:9px 20px;">🔑 Change Password</a>
+      <% if (isMerchDept) { %>
+        <a href="/merch/manage" class="btn-primary" style="font-size:0.7rem;padding:9px 20px;">🛍️ Full Merch Manager</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (!dept) { %>
+    <div class="admin-card" style="text-align:center;padding:3rem;">
+      <p style="color:var(--text-muted);margin-bottom:1rem;">You are not yet assigned to a department.</p>
+      <p style="font-size:0.82rem;color:var(--text-muted);">Contact the founder or executive coordinator to be assigned.</p>
+    </div>
+  <% } else { %>
+
+  <!-- ══ TABS ══ -->
+  <% var tabs = ['overview', 'engagement', 'events']; %>
+  <% if (isMerchDept) { tabs = ['overview', 'merchandise', 'popularity', 'orders', 'events']; } %>
+  <div class="admin-tabs">
+    <button class="admin-tab active" data-tab="overview">📊 Overview</button>
+    <% if (isMerchDept) { %>
+      <button class="admin-tab" data-tab="merchandise">🛍️ Products</button>
+      <button class="admin-tab" data-tab="popularity">📈 Popularity</button>
+      <button class="admin-tab" data-tab="orders">🧾 Orders</button>
+    <% } else { %>
+      <button class="admin-tab" data-tab="engagement">👥 Members</button>
+    <% } %>
+    <button class="admin-tab" data-tab="events">📅 Events</button>
+  </div>
+
+  <!-- ══ OVERVIEW ══ -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="stats-row" style="margin-bottom:2rem;">
+      <div class="stat-card">
+        <div class="stat-number"><%= liveViews %></div>
+        <div class="stat-label">Page Views</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number"><%= signups.length %></div>
+        <div class="stat-label">Members</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number"><%= events.length %></div>
+        <div class="stat-label">Events</div>
+      </div>
+      <% if (isMerchDept) { %>
+      <div class="stat-card">
+        <div class="stat-number"><%= merchandise.length %></div>
+        <div class="stat-label">Products</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">
+          KES <%= orderStats.reduce(function(s,o){return s+(o.total_revenue||0);},0).toLocaleString() %>
+        </div>
+        <div class="stat-label">Total Revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number"><%= orderStats.reduce(function(s,o){return s+(o.total_qty||0);},0) %></div>
+        <div class="stat-label">Units Sold</div>
+      </div>
+      <% } %>
+    </div>
+
+    <% if (isMerchDept && orderStats.length > 0) { %>
+    <!-- Top product highlight -->
+    <div class="admin-card" style="margin-bottom:2rem;background:linear-gradient(135deg,rgba(201,168,76,0.08) 0%,var(--black-card) 100%);border-color:var(--gold);">
+      <h3 style="color:var(--gold);">🏆 Best Seller</h3>
+      <div style="display:flex;align-items:center;gap:2rem;margin-top:1rem;flex-wrap:wrap;">
+        <div style="font-family:'Cinzel',serif;font-size:2rem;color:var(--white);">
+          <%= orderStats[0].product_name %>
+        </div>
+        <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+          <div style="text-align:center;">
+            <div style="font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold);"><%= orderStats[0].total_qty %></div>
+            <div style="font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text-muted);">Units Sold</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold);"><%= orderStats[0].order_count %></div>
+            <div style="font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text-muted);">Orders</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold);">KES <%= (orderStats[0].total_revenue||0).toLocaleString() %></div>
+            <div style="font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text-muted);">Revenue</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Dept description update -->
+    <div class="admin-card">
+      <h3>Update Department Description</h3>
+      <form action="/admin/dept-head/update-description" method="POST">
+        <div style="margin-bottom:0.75rem;">
+          <textarea name="description" rows="4"
+            style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.88rem;padding:10px 14px;outline:none;resize:vertical;border-radius:0;"
+            placeholder="Update your department description…"><%= dept.description || '' %></textarea>
+        </div>
+        <button type="submit" class="btn-sm">Save Description</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ MERCHANDISE PRODUCTS ══ -->
+  <% if (isMerchDept) { %>
+  <div class="tab-panel" id="tab-merchandise">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+      <h3 style="font-family:'Cinzel',serif;font-size:1rem;color:var(--white);">All Products (<%= merchandise.length %>)</h3>
+      <a href="/merch/manage" class="btn-sm">+ Add / Full Manager</a>
+    </div>
+
+    <% if (merchandise.length === 0) { %>
+      <div class="admin-card" style="text-align:center;padding:3rem;">
+        <p style="font-size:2rem;margin-bottom:0.75rem;">🛍️</p>
+        <p style="color:var(--text-muted);">No products yet. <a href="/merch/manage" style="color:var(--gold);">Add your first product →</a></p>
+      </div>
+    <% } else { %>
+
+      <!-- Category tabs -->
+      <% var cats = ['All'].concat([...new Set(merchandise.map(function(m){return m.category;}))].sort()); %>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+        <% cats.forEach(function(cat,i) { %>
+          <button class="shop-tab <%= i===0?'active':'' %>" data-pcat="<%= cat %>"><%= cat %></button>
+        <% }); %>
+      </div>
+
+      <div class="merch-admin-grid" id="deptMerchGrid">
+        <% merchandise.forEach(function(item) {
+          var stats = (orderStats||[]).find(function(o){return o.product_name===item.name;});
+          var unitsSold = stats ? (stats.total_qty||0) : 0;
+          var revenue   = stats ? (stats.total_revenue||0) : 0;
+        %>
+        <div class="merch-admin-card" data-pcat="<%= item.category %>">
+          <div class="merch-admin-img">
+            <img src="/images/<%= item.image %>" alt="<%= item.name %>"
+                 onerror="this.src='/images/logo.jpeg'" />
+            <% if (!item.in_stock) { %>
+              <span style="position:absolute;top:0.5rem;right:0.5rem;background:rgba(192,57,43,0.9);color:#fff;font-size:0.55rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:2px 6px;">Out of Stock</span>
+            <% } %>
+            <% if (unitsSold > 0) { %>
+              <span style="position:absolute;bottom:0.5rem;left:0.5rem;background:rgba(201,168,76,0.9);color:#000;font-size:0.58rem;font-weight:700;letter-spacing:0.1em;padding:2px 7px;"><%= unitsSold %> sold</span>
+            <% } %>
+          </div>
+          <div style="padding:0.85rem 1rem 0.5rem;flex:1;">
+            <div style="font-size:0.55rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:0.2rem;"><%= item.category %></div>
+            <div style="font-family:'Cinzel',serif;font-size:0.82rem;color:var(--white);margin-bottom:0.3rem;"><%= item.name %></div>
+            <div style="font-size:0.88rem;font-weight:600;color:var(--gold);">KES <%= item.price.toLocaleString() %></div>
+            <% if (revenue > 0) { %>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;">Revenue: KES <%= revenue.toLocaleString() %></div>
+            <% } %>
+          </div>
+          <div style="padding:0.5rem 1rem 1rem;display:flex;gap:0.5rem;">
+            <a href="/merch/manage" class="btn-sm" style="flex:1;text-align:center;text-decoration:none;">✏️ Edit in Merch Manager</a>
+            <form action="/merch/delete/<%= item.id %>" method="POST" style="flex:1;"
+                  class="delete-merch-form" data-name="<%= item.name %>">
+              <button type="submit" class="btn-sm" style="width:100%;background:#c0392b;border-color:#c0392b;color:#fff;">🗑</button>
+            </form>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- ══ POPULARITY / ANALYTICS ══ -->
+  <div class="tab-panel" id="tab-popularity">
+
+    <% if (orderStats.length === 0) { %>
+      <div class="admin-card" style="text-align:center;padding:3rem;">
+        <p style="font-size:2rem;margin-bottom:0.75rem;">📊</p>
+        <p style="color:var(--text-muted);">No orders yet. Popularity data will appear here once customers start ordering.</p>
+      </div>
+    <% } else { %>
+
+    <!-- Rankings table -->
+    <div class="admin-card" style="margin-bottom:2rem;">
+      <h3>Product Rankings by Popularity</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th>Orders</th>
+              <th>Units Sold</th>
+              <th>Revenue (KES)</th>
+              <th>Sizes Ordered</th>
+              <th>Last Ordered</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% orderStats.forEach(function(o, idx) { %>
+            <tr>
+              <td>
+                <% if (idx === 0) { %>
+                  <span style="font-size:1.1rem;">🥇</span>
+                <% } else if (idx === 1) { %>
+                  <span style="font-size:1.1rem;">🥈</span>
+                <% } else if (idx === 2) { %>
+                  <span style="font-size:1.1rem;">🥉</span>
+                <% } else { %>
+                  <span style="color:var(--text-muted);font-size:0.8rem;">#<%= idx+1 %></span>
+                <% } %>
+              </td>
+              <td>
+                <strong style="color:var(--white);font-size:0.85rem;"><%= o.product_name %></strong>
+              </td>
+              <td><%= o.order_count %></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  <div style="width:80px;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+                    <div class="pop-bar" data-pct="<%= Math.min(100,Math.round((o.total_qty/orderStats[0].total_qty)*100)) %>"
+                         style="height:100%;background:var(--gold);width:0%;transition:width 0.6s ease;"></div>
+                  </div>
+                  <span><%= o.total_qty %></span>
+                </div>
+              </td>
+              <td style="color:var(--gold);font-weight:600;">KES <%= (o.total_revenue||0).toLocaleString() %></td>
+              <td style="font-size:0.72rem;color:var(--text-muted);"><%= o.sizes_ordered || '—' %></td>
+              <td style="font-size:0.72rem;color:var(--text-muted);">
+                <%= o.last_ordered ? new Date(o.last_ordered).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—' %>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Category breakdown -->
+    <% if (categoryStats && categoryStats.length > 0) { %>
+    <div class="admin-card">
+      <h3>Sales by Category</h3>
+      <div class="table-wrap" style="margin-top:1rem;">
+        <table>
+          <thead><tr><th>Category</th><th>Products</th><th>Units Sold</th><th>Revenue (KES)</th><th>Share</th></tr></thead>
+          <tbody>
+            <% var totalUnits = categoryStats.reduce(function(s,c){return s+(c.units_sold||0);},0); %>
+            <% categoryStats.sort(function(a,b){return (b.units_sold||0)-(a.units_sold||0);}).forEach(function(c) {
+              var pct = totalUnits > 0 ? Math.round(((c.units_sold||0)/totalUnits)*100) : 0;
+            %>
+            <tr>
+              <td style="font-weight:600;"><%= c.category %></td>
+              <td><%= c.product_count %></td>
+              <td><%= c.units_sold || 0 %></td>
+              <td style="color:var(--gold);">KES <%= (c.revenue||0).toLocaleString() %></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  <div style="width:80px;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+                    <div class="pop-bar" data-pct="<%= pct %>" style="height:100%;background:var(--gold);width:0%;transition:width 0.6s ease;"></div>
+                  </div>
+                  <span style="font-size:0.78rem;color:var(--text-muted);"><%= pct %>%</span>
+                </div>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Insights cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);margin-top:2rem;">
+      <div class="stat-card" style="text-align:left;padding:1.5rem;">
+        <div style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--text-muted);margin-bottom:0.5rem;">Most Popular</div>
+        <div style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);"><%= orderStats[0].product_name %></div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;"><%= orderStats[0].total_qty %> units · KES <%= (orderStats[0].total_revenue||0).toLocaleString() %></div>
+      </div>
+      <div class="stat-card" style="text-align:left;padding:1.5rem;">
+        <div style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--text-muted);margin-bottom:0.5rem;">Highest Revenue</div>
+        <% var topRev = orderStats.slice().sort(function(a,b){return (b.total_revenue||0)-(a.total_revenue||0);})[0]; %>
+        <div style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);"><%= topRev.product_name %></div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">KES <%= (topRev.total_revenue||0).toLocaleString() %></div>
+      </div>
+      <div class="stat-card" style="text-align:left;padding:1.5rem;">
+        <div style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--text-muted);margin-bottom:0.5rem;">Most Orders</div>
+        <% var topOrd = orderStats.slice().sort(function(a,b){return (b.order_count||0)-(a.order_count||0);})[0]; %>
+        <div style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);"><%= topOrd.product_name %></div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;"><%= topOrd.order_count %> orders</div>
+      </div>
+      <div class="stat-card" style="text-align:left;padding:1.5rem;">
+        <div style="font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--text-muted);margin-bottom:0.5rem;">Total Revenue</div>
+        <div style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);">KES <%= orderStats.reduce(function(s,o){return s+(o.total_revenue||0);},0).toLocaleString() %></div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;"><%= orderStats.reduce(function(s,o){return s+(o.total_qty||0);},0) %> total units</div>
+      </div>
+    </div>
+
+    <% } %>
+  </div>
+
+  <!-- ══ ORDERS ══ -->
+  <div class="tab-panel" id="tab-orders">
+    <div class="admin-card">
+      <h3>All Orders</h3>
+      <% if ((orderStats||[]).length === 0) { %>
+        <p style="color:var(--text-muted);padding:2rem 0;text-align:center;">No orders received yet.</p>
+      <% } else { %>
+        <p style="color:var(--text-muted);font-size:0.78rem;margin-bottom:1rem;">To update order statuses, use the <a href="/admin/founder" style="color:var(--gold);">Admin Panel → Orders tab</a>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>Orders</th><th>Units</th><th>Revenue</th><th>Last Order</th></tr></thead>
+            <tbody>
+              <% orderStats.forEach(function(o) { %>
+              <tr>
+                <td style="font-weight:600;"><%= o.product_name %></td>
+                <td><%= o.order_count %></td>
+                <td><%= o.total_qty %></td>
+                <td style="color:var(--gold);">KES <%= (o.total_revenue||0).toLocaleString() %></td>
+                <td style="font-size:0.72rem;color:var(--text-muted);">
+                  <%= o.last_ordered ? new Date(o.last_ordered).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—' %>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  <% } %><!-- end isMerchDept -->
+
+  <!-- ══ ENGAGEMENT (non-merch depts) ══ -->
+  <% if (!isMerchDept) { %>
+  <div class="tab-panel" id="tab-engagement">
+    <div class="admin-card">
+      <h3>Department Members</h3>
+      <% if (!canViewEngagement) { %>
+        <div style="text-align:center;padding:2rem;border:1px dashed var(--border);">
+          <p style="color:var(--text-muted);">🔒 Engagement data restricted to this department head and super admins.</p>
+        </div>
+      <% } else if (signups.length === 0) { %>
+        <p style="color:var(--text-muted);padding:1rem 0;">No members signed up yet.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Institution</th></tr></thead>
+            <tbody>
+              <% signups.forEach(function(s) { %>
+              <tr>
+                <td><%= s.name %></td>
+                <td><%= s.email %></td>
+                <td><%= s.institution || '—' %></td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- ══ EVENTS ══ -->
+  <div class="tab-panel" id="tab-events">
+    <div class="admin-grid" style="grid-template-columns:1fr 1fr;gap:2rem;">
+
+      <!-- Add event -->
+      <div class="admin-card">
+        <h3>Add Upcoming Event</h3>
+        <form action="/admin/dept-head/add-event" method="POST">
+          <div style="display:flex;flex-direction:column;gap:0.6rem;">
+            <input type="text" name="title"       placeholder="Event title" required
+              style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.85rem;padding:9px 12px;outline:none;border-radius:0;" />
+            <input type="date" name="event_date"  required
+              style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.85rem;padding:9px 12px;outline:none;border-radius:0;color-scheme:dark;" />
+            <input type="text" name="description" placeholder="Short description (optional)"
+              style="width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--white);font-family:'Raleway',sans-serif;font-size:0.85rem;padding:9px 12px;outline:none;border-radius:0;" />
+            <button type="submit" class="btn-sm">Add Event</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Events list -->
+      <div class="admin-card">
+        <h3>Posted Events (<%= events.length %>)</h3>
+        <% if (events.length === 0) { %>
+          <p style="color:var(--text-muted);font-size:0.82rem;">No events posted yet.</p>
+        <% } else { %>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Title</th><th>Date</th><th>Delete</th></tr></thead>
+              <tbody>
+                <% events.forEach(function(ev) { %>
+                <tr>
+                  <td><%= ev.title %></td>
+                  <td style="font-size:0.75rem;white-space:nowrap;">
+                    <%= new Date(ev.event_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %>
+                  </td>
+                  <td>
+                    <form action="/admin/dept-head/delete-event" method="POST"
+                          class="delete-event-form" data-title="<%= ev.title %>">
+                      <input type="hidden" name="event_id" value="<%= ev.id %>" />
+                      <button type="submit" class="btn-sm" style="background:#c0392b;border-color:#c0392b;color:#fff;padding:4px 10px;">🗑</button>
+                    </form>
+                  </td>
+                </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <% } %><!-- end if dept -->
+</div>
+
+<%- include('../partials/footer') %>
+
+<style>
+.admin-tabs { display:flex;gap:3px;flex-wrap:wrap;margin-bottom:2rem;border-bottom:1px solid var(--border); }
+.admin-tab  { font-family:'Raleway',sans-serif;font-size:0.68rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;padding:10px 16px;background:transparent;border:1px solid transparent;border-bottom:none;color:var(--text-muted);cursor:pointer;transition:all 0.25s;margin-bottom:-1px; }
+.admin-tab:hover { color:var(--gold); }
+.admin-tab.active { color:var(--gold);border-color:var(--border);border-bottom-color:var(--black);background:var(--black-card); }
+.tab-panel { display:none;animation:fadeInUp 0.3s ease; }
+.tab-panel.active { display:block; }
+
+.merch-admin-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1px;background:var(--border);border:1px solid var(--border); }
+.merch-admin-card { background:var(--black-card);display:flex;flex-direction:column;transition:background 0.3s; }
+.merch-admin-card:hover { background:var(--black-hover); }
+.merch-admin-img { position:relative;height:180px;overflow:hidden; }
+.merch-admin-img img { width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.4s; }
+.merch-admin-card:hover .merch-admin-img img { transform:scale(1.04); }
+</style>
+
+<script>
+// Tab switching
+document.querySelectorAll('.admin-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.admin-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.getAttribute('data-tab')).classList.add('active');
+  });
+});
+
+// Product category filter
+document.querySelectorAll('.shop-tab[data-pcat]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.shop-tab[data-pcat]').forEach(function(t) { t.classList.remove('active'); });
+    btn.classList.add('active');
+    var cat = btn.getAttribute('data-pcat');
+    document.querySelectorAll('.merch-admin-card').forEach(function(card) {
+      card.style.display = (cat === 'All' || card.getAttribute('data-pcat') === cat) ? '' : 'none';
+    });
+  });
+});
+
+// Animate progress bars (avoids EJS in inline CSS width)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.pop-bar').forEach(function(bar) {
+    var pct = bar.getAttribute('data-pct') || '0';
+    bar.style.width = pct + '%';
+  });
+});
+
+// Delete confirm via event delegation
+document.addEventListener('submit', function(e) {
+  var mf = e.target.closest('.delete-merch-form');
+  if (mf) {
+    if (!confirm('Delete ' + (mf.getAttribute('data-name')||'this product') + '?')) e.preventDefault();
+  }
+  var ef = e.target.closest('.delete-event-form');
+  if (ef) {
+    if (!confirm('Delete event: ' + (ef.getAttribute('data-title')||'this event') + '?')) e.preventDefault();
+  }
+});
+</script>

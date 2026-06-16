@@ -1,0 +1,27 @@
+<%- include('partials/header', { title: 'Page Not Found', user: user, departments: typeof departments !== 'undefined' ? departments : [] }) %>
+
+<section class="hero" style="min-height: 70vh;">
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Error 404</p>
+
+    <h1 class="hero-title">
+      <span>Page</span> Not Found
+    </h1>
+
+    <p class="hero-subtitle">
+      The page you're looking for doesn't exist, may have been moved, or the link may be broken.
+    </p>
+
+    <div class="hero-cta">
+      <a href="/" class="btn-primary">Back to Home</a>
+      <a href="/#departments" class="btn-secondary">Explore Departments</a>
+    </div>
+  </div>
+
+  <span class="hero-corner hero-corner--tl"></span>
+  <span class="hero-corner hero-corner--tr"></span>
+  <span class="hero-corner hero-corner--bl"></span>
+  <span class="hero-corner hero-corner--br"></span>
+</section>
+
+<%- include('partials/footer') %>

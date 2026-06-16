@@ -1,0 +1,195 @@
+<%- include('partials/header', { title: 'Home', user: user, departments: departments }) %>
+
+<!-- ═══════════════════════════════════════════════════════
+     HERO  –  full viewport
+═══════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Est. 2026 &nbsp;&middot;&nbsp; Integrity &middot; Excellence &middot; Justice</p>
+
+    <h1 class="hero-title">
+      <span>Lex</span> Society
+    </h1>
+
+    <p class="hero-subtitle">
+      Empowering legal minds through advocacy, leadership,
+      and community service.
+    </p>
+
+    <div class="hero-cta">
+      <a href="/auth/signup" class="btn-primary">Become a Member</a>
+      <a href="/#departments" class="btn-secondary">Explore Departments</a>
+    </div>
+  </div>
+
+  <!-- decorative corner marks -->
+  <span class="hero-corner hero-corner--tl"></span>
+  <span class="hero-corner hero-corner--tr"></span>
+  <span class="hero-corner hero-corner--bl"></span>
+  <span class="hero-corner hero-corner--br"></span>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     EVENTS CAROUSEL
+═══════════════════════════════════════════════════════ -->
+<section class="gallery-section">
+  <div class="section-label" style="padding:0 3rem;">
+    Recent Events
+  </div>
+
+  <div class="carousel-track-wrap">
+    <div class="carousel-track" id="carouselTrack">
+
+      <div class="carousel-slide">
+        <img src="<%= encodeURI('/Images/Debate .png') %>" alt="Debate" class="carousel-slide-img" />
+        <div class="carousel-overlay"></div>
+        <div class="carousel-label">
+          <h3>Debate &amp; Public Discourse</h3>
+          <p>Speak. Argue. Persuade. Lead.</p>
+        </div>
+      </div>
+
+      <div class="carousel-slide">
+        <img src="<%= encodeURI('/Images/Networking.png') %>" alt="Networking" class="carousel-slide-img" />
+        <div class="carousel-overlay"></div>
+        <div class="carousel-label">
+          <h3>Networking &amp; Partnerships</h3>
+          <p>Connect. Collaborate. Create Impact.</p>
+        </div>
+      </div>
+
+      <div class="carousel-slide">
+        <img src="<%= encodeURI('/Images/Hikes and Roadtrips.png') %>" alt="Travel" class="carousel-slide-img" />
+        <div class="carousel-overlay"></div>
+        <div class="carousel-label">
+          <h3>Travel, Hikes &amp; Roadtrips</h3>
+          <p>Explore. Connect. Discover.</p>
+        </div>
+      </div>
+
+      <div class="carousel-slide">
+        <img src="/Images/tees.jpeg" alt="Merchandise" class="carousel-slide-img" />
+        <div class="carousel-overlay"></div>
+        <div class="carousel-label">
+          <h3>Lex Society Merchandise</h3>
+          <p>Wear the Legacy</p>
+        </div>
+      </div>
+
+      <div class="carousel-slide">
+        <img src="/Images/caps.jpeg" alt="Caps" class="carousel-slide-img" />
+        <div class="carousel-overlay"></div>
+        <div class="carousel-label">
+          <h3>Official Lex Society Caps</h3>
+          <p>Style meets Identity</p>
+        </div>
+      </div>
+
+    </div><!-- /.carousel-track -->
+  </div><!-- /.carousel-track-wrap -->
+
+  <div class="carousel-controls">
+    <button class="carousel-btn" id="carouselPrev">&#8592;</button>
+    <button class="carousel-btn" id="carouselNext">&#8594;</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     ABOUT  –  Mission · Vision · Values
+═══════════════════════════════════════════════════════ -->
+<section class="section mvv-section" id="about">
+  <div class="section-inner">
+    <div class="section-label">About Us</div>
+    <h2 class="section-title">Who We Are</h2>
+    <div class="divider"></div>
+
+    <div class="mvv-grid">
+
+      <div class="mvv-card">
+        <div class="mvv-number">01</div>
+        <h3>Vision</h3>
+        <p>To build a generation of bold, ethical, knowledgeable, and impactful legal minds committed to justice, leadership, and societal transformation.</p>
+      </div>
+
+      <div class="mvv-card">
+        <div class="mvv-number">02</div>
+        <h3>Mission</h3>
+        <p>To empower students through legal education, advocacy, mentorship, leadership development, community outreach, and professional networking while fostering integrity, excellence, and service to society.</p>
+      </div>
+
+      <div class="mvv-card" style="grid-column: 1 / -1;">
+        <div class="mvv-number">03</div>
+        <h3>Core Values</h3>
+        <div class="values-tags">
+          <span class="value-tag">Integrity</span>
+          <span class="value-tag">Excellence</span>
+          <span class="value-tag">Justice</span>
+          <span class="value-tag">Leadership</span>
+          <span class="value-tag">Service</span>
+          <span class="value-tag">Unity</span>
+          <span class="value-tag">Professionalism</span>
+          <span class="value-tag">Innovation</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     DEPARTMENTS
+═══════════════════════════════════════════════════════ -->
+<section class="section" id="departments">
+  <div class="section-inner">
+    <div class="section-label">Our Departments</div>
+    <h2 class="section-title">Explore &amp; Get Involved</h2>
+    <div class="divider"></div>
+
+    <div class="dept-grid">
+      <% var deptIcons = {
+        'Debate and public discourse':       '🎤',
+        'Events and Hospitality':            '🎉',
+        'Finance and Administration':        '💼',
+        'Media and Podcasts':                '🎙️',
+        'Merchandise and Branding':          '🛍️',
+        'Networking and Partnerships':       '🤝',
+        'Parliamentary and civic engagement':'🏛️',
+        'Public Health Relations':           '🩺',
+        'Social impact and outreach':        '🌍',
+        'Travel hikes and Roadtrips':        '🧭'
+      }; %>
+
+      <% if (departments && departments.length) { %>
+        <% departments.forEach(function(dept) { %>
+          <a href="/departments/<%= dept.id %>" class="dept-card">
+            <div class="dept-icon">
+              <%= deptIcons[dept.name] || '⚖️' %>
+            </div>
+            <h3><%= dept.name %></h3>
+            <p><%= dept.description ? dept.description.substring(0,90) + '…' : 'Click to learn more about this department.' %></p>
+            <span class="dept-arrow">Explore &nbsp;&#8594;</span>
+          </a>
+        <% }); %>
+      <% } else { %>
+        <p style="color:var(--text-muted);padding:2rem;">No departments found.</p>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     JOIN CTA BANNER
+═══════════════════════════════════════════════════════ -->
+<section class="section" style="background:var(--black-soft);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div class="section-inner" style="text-align:center;">
+    <div class="section-label" style="justify-content:center;">Ready to join?</div>
+    <h2 class="section-title">Become Part of Something Greater</h2>
+    <p style="color:var(--white-dim);max-width:520px;margin:1rem auto 2.5rem;font-size:0.95rem;">
+      Join a community of passionate legal minds dedicated to justice, leadership, and societal change.
+    </p>
+    <a href="/auth/signup" class="btn-primary">Apply for Membership</a>
+  </div>
+</section>
+
+<%- include('partials/footer') %>
+

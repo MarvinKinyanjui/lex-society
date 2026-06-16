@@ -1,0 +1,31 @@
+<%- include('partials/header', { title: 'Something Went Wrong', user: user, departments: typeof departments !== 'undefined' ? departments : [] }) %>
+
+<section class="hero" style="min-height: 70vh;">
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Error 500</p>
+
+    <h1 class="hero-title">
+      <span>Something</span> Went Wrong
+    </h1>
+
+    <p class="hero-subtitle">
+      We hit an unexpected error on our end. Please try again in a moment —
+      if the problem persists, get in touch with us.
+    </p>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <pre style="text-align:left; max-width:680px; margin:1.5rem auto 0; padding:1rem; background:var(--black-card); border:1px solid var(--border); color:var(--text-muted); font-size:0.75rem; overflow-x:auto; white-space:pre-wrap;"><%= error.stack || error.message %></pre>
+    <% } %>
+
+    <div class="hero-cta">
+      <a href="/" class="btn-primary">Back to Home</a>
+    </div>
+  </div>
+
+  <span class="hero-corner hero-corner--tl"></span>
+  <span class="hero-corner hero-corner--tr"></span>
+  <span class="hero-corner hero-corner--bl"></span>
+  <span class="hero-corner hero-corner--br"></span>
+</section>
+
+<%- include('partials/footer') %>

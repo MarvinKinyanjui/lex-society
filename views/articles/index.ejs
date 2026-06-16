@@ -1,0 +1,90 @@
+<%- include('../partials/header', { title: 'Articles', user: user, departments: departments }) %>
+
+<div class="articles-page">
+
+  <div class="articles-header">
+    <div>
+      <div class="section-label">Community</div>
+      <h1 class="section-title">Articles &amp; Insights</h1>
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-top:0.5rem;">
+        Written by members and department heads of Lex Society.
+      </p>
+    </div>
+    <% if (typeof user !== 'undefined' && user) { %>
+      <a href="/articles/new" class="btn-primary">+ Write Article</a>
+    <% } else { %>
+      <a href="/auth/login" class="btn-secondary">Login to Write</a>
+    <% } %>
+  </div>
+
+  <% if (!articles || articles.length === 0) { %>
+    <div class="articles-empty">
+      <span>📰</span>
+      <p>No articles yet. Be the first to share your insights.</p>
+      <% if (user) { %><a href="/articles/new" class="btn-primary">Write First Article</a><% } %>
+    </div>
+  <% } else { %>
+    <div class="articles-grid">
+      <% articles.forEach(function(a) { %>
+        <a href="/articles/<%= a.id %>" class="article-card">
+          <div class="article-cover"><%= a.cover_emoji || '📰' %></div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="article-author-badge <%= a.author_role %>"><%= a.author_role.replace('_',' ') %></span>
+              <span class="article-date"><%= new Date(a.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %></span>
+            </div>
+            <h3 class="article-title"><%= a.title %></h3>
+            <p class="article-excerpt"><%= a.body.substring(0,130) %><%= a.body.length > 130 ? '…' : '' %></p>
+            <div class="article-footer">
+              <span class="art-stat">❤️ <%= a.like_count %></span>
+              <span class="art-stat">💬 <%= a.comment_count %></span>
+              <span class="art-byline">By <%= a.author_name %></span>
+            </div>
+          </div>
+        </a>
+      <% }); %>
+    </div>
+  <% } %>
+
+</div>
+
+<%- include('../partials/footer') %>
+
+<style>
+.articles-page { max-width: 1200px; margin: 0 auto; padding: 7rem 3rem 5rem; }
+.articles-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 1.5rem; }
+
+.articles-empty { text-align: center; padding: 5rem 2rem; border: 1px dashed var(--border); }
+.articles-empty span { font-size: 3rem; display: block; margin-bottom: 1rem; }
+.articles-empty p { color: var(--text-muted); margin-bottom: 2rem; }
+
+.articles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); }
+
+.article-card { background: var(--black-card); display: flex; flex-direction: column; text-decoration: none; transition: background 0.3s; position: relative; overflow: hidden; }
+.article-card::before { content:''; position:absolute; top:0;left:0; width:0; height:2px; background:var(--gold); transition:width 0.4s; }
+.article-card:hover { background: var(--black-hover); }
+.article-card:hover::before { width:100%; }
+
+.article-cover { font-size: 2.5rem; padding: 2rem 2rem 0; line-height: 1; }
+.article-body { padding: 1.25rem 2rem 2rem; display: flex; flex-direction: column; flex: 1; }
+
+.article-meta { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+.article-author-badge { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--border); color: var(--gold); }
+.article-author-badge.founder, .article-author-badge.exec_coordinator { border-color: var(--gold); background: var(--gold-dim); }
+.article-author-badge.dept_head { border-color: rgba(201,168,76,0.4); }
+.article-date { font-size: 0.68rem; color: var(--text-muted); margin-left: auto; }
+
+.article-title { font-family: 'Cinzel', serif; font-size: 1rem; color: var(--white); margin-bottom: 0.6rem; line-height: 1.35; transition: color 0.3s; }
+.article-card:hover .article-title { color: var(--gold); }
+
+.article-excerpt { font-size: 0.82rem; color: var(--text-muted); line-height: 1.65; flex: 1; }
+
+.article-footer { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.art-stat { font-size: 0.75rem; color: var(--text-muted); }
+.art-byline { font-size: 0.72rem; color: var(--gold); margin-left: auto; }
+
+@media (max-width: 680px) {
+  .articles-page { padding: 6rem 1.5rem 3rem; }
+  .articles-grid { grid-template-columns: 1fr; }
+}
+</style>

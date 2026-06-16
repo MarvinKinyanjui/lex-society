@@ -1,0 +1,90 @@
+<%- include('partials/header', { title: 'Join Us', user: null, departments: [] }) %>
+
+<div class="form-page">
+  <div class="form-box">
+
+    <div class="form-logo">
+      <div class="logo-mark">⚖</div>
+      <span class="logo-name">LEX SOCIETY</span>
+      <span class="logo-sub">Membership Application</span>
+    </div>
+
+    <h2 class="form-title">Join the Society</h2>
+    <p class="form-sub">Begin your journey with Lex Society</p>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/auth/signup" method="POST">
+      <div class="form-group">
+        <label for="name">Full Name</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          placeholder="Your full name"
+          required
+          autocomplete="name"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="your@email.com"
+          required
+          autocomplete="email"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          placeholder="+254 700 000 000"
+          autocomplete="tel"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="institution">Institution / University</label>
+        <input
+          type="text"
+          id="institution"
+          name="institution"
+          placeholder="Your institution"
+          autocomplete="organization"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Create a strong password"
+          required
+          autocomplete="new-password"
+        />
+      </div>
+
+      <button type="submit" class="btn-form">Create Account</button>
+    </form>
+
+    <div class="form-divider">or</div>
+
+    <p class="form-link">
+      Already a member? <a href="/auth/login">Sign in &rarr;</a>
+    </p>
+
+  </div>
+</div>
+
+<%- include('partials/footer') %>

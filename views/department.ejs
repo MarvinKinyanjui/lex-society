@@ -1,0 +1,458 @@
+<%- include('partials/header', { title: dept.name, user: user, departments: [] }) %>
+
+<!-- ═══ DEPT HERO ═══ -->
+<section class="dept-page-hero" id="deptHero" data-img="/images/<%= dept.image || 'logo.jpeg' %>">
+  <div class="dept-hero-overlay"></div>
+  <div class="dept-hero-content">
+    <p class="dept-hero-eyebrow">Lex Society Presents</p>
+    <h1><%= dept.name %></h1>
+    <% if (dept.tagline) { %><p class="dept-hero-tagline"><%= dept.tagline %></p><% } %>
+    <% if (dept.slogan)  { %><p class="dept-hero-slogan"><%= dept.slogan %></p><% } %>
+  </div>
+</section>
+
+<!-- ═══ MAIN BODY ═══ -->
+<div class="dept-main-wrap">
+
+  <!-- ─── LEFT COLUMN ─── -->
+  <div class="dept-main-content">
+
+    <!-- Description -->
+    <div class="dept-content-block">
+      <div class="section-label"><%= dept.tagline || 'About This Department' %></div>
+      <h2 class="dept-block-title"><%= dept.headline || dept.name %></h2>
+      <div class="divider"></div>
+      <p class="dept-description"><%= dept.description %></p>
+      <% if (dept.badge) { %><p class="dept-badge-text"><em><%= dept.badge %></em></p><% } %>
+      <% if (dept.quote) { %>
+        <blockquote class="dept-quote">&ldquo;<%= dept.quote %>&rdquo;</blockquote>
+      <% } %>
+    </div>
+
+    <!-- What We Do -->
+    <% if (dept.activities && dept.activities.length) { %>
+    <div class="dept-content-block">
+      <div class="section-label">What We Do</div>
+      <div class="activities-grid">
+        <% dept.activities.forEach(function(act) { %>
+          <div class="activity-card">
+            <span class="activity-icon"><%= act.icon %></span>
+            <h4><%= act.title %></h4>
+            <p><%= act.desc %></p>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- ─── MERCHANDISE SHOP (only for merch dept) ─── -->
+    <% if (dept.isMerchandise && dept.products && dept.products.length) { %>
+    <div class="dept-content-block" id="shopSection">
+      <div class="section-label">Shop Merch</div>
+      <h2 class="dept-block-title">Order Your Gear</h2>
+      <div class="divider"></div>
+
+      <!-- Category filter tabs (built from live product data) -->
+      <div class="shop-tabs">
+        <button class="shop-tab active" data-cat="All">All</button>
+        <% (dept.categories || []).forEach(function(cat) { %>
+          <button class="shop-tab" data-cat="<%= cat %>"><%= cat %></button>
+        <% }); %>
+      </div>
+
+      <div class="products-grid" id="productsGrid">
+        <% dept.products.forEach(function(p) { %>
+          <div class="product-card" data-cat="<%= p.category %>">
+            <div class="product-img-wrap">
+              <img src="/images/<%= p.image %>" alt="<%= p.name %>" loading="lazy" />
+              <div class="product-overlay">
+                <button class="btn-order"
+                  data-id="<%= p.id %>"
+                  data-name="<%= p.name %>"
+                  data-image="<%= p.image %>"
+                  data-price="<%= p.price %>"
+                  data-category="<%= p.category %>">Order Now</button>
+              </div>
+            </div>
+            <div class="product-info">
+              <span class="product-cat"><%= p.category %></span>
+              <h4 class="product-name"><%= p.name %></h4>
+              <span class="product-price">KES <%= p.price.toLocaleString() %></span>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Why Join -->
+    <% if (dept.benefits && dept.benefits.length) { %>
+    <div class="dept-content-block dept-benefits-block">
+      <div class="section-label">Why Join Us</div>
+      <h3 class="dept-block-title dept-block-title--sm">Join Us. Shape the World.</h3>
+      <div class="benefits-grid">
+        <% dept.benefits.forEach(function(b) { %>
+          <div class="benefit-item">
+            <span class="benefit-icon"><%= b.icon %></span>
+            <div>
+              <strong><%= b.title %></strong>
+              <p><%= b.desc %></p>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Upcoming Events -->
+    <% if (events && events.length) { %>
+    <div class="dept-content-block">
+      <div class="section-label">Upcoming Events</div>
+      <div class="events-list">
+        <% events.forEach(function(ev) { %>
+          <div class="event-item">
+            <div class="event-date"><%= new Date(ev.event_date).toDateString() %></div>
+            <div class="event-title"><%= ev.title %></div>
+            <% if (ev.description) { %><div class="event-desc"><%= ev.description %></div><% } %>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+    <% } %>
+
+  </div><!-- /.dept-main-content -->
+
+  <!-- ─── RIGHT SIDEBAR ─── -->
+  <aside class="dept-main-sidebar">
+
+    <!-- Dept Photo -->
+    <div class="sidebar-dept-photo">
+      <img src="/images/<%= dept.image || 'logo.jpeg' %>" alt="<%= dept.name %>" />
+    </div>
+
+    <!-- Dept Head(s) -->
+    <div class="sidebar-card">
+      <h4>Department Lead<%= (dept.heads && dept.heads.length > 1) || (head) ? 's' : '' %></h4>
+      <% if (dept.heads && dept.heads.length) { %>
+        <% dept.heads.forEach(function(h) { %>
+          <div class="head-entry">
+            <div class="head-avatar"><%= h.name.charAt(0).toUpperCase() %></div>
+            <div>
+              <div class="head-name"><%= h.name %></div>
+              <a href="mailto:<%= h.email %>" class="head-email"><%= h.email %></a>
+            </div>
+          </div>
+        <% }); %>
+      <% } else if (head) { %>
+        <div class="head-entry">
+          <div class="head-avatar"><%= head.name.charAt(0).toUpperCase() %></div>
+          <div>
+            <div class="head-name"><%= head.name %></div>
+            <a href="mailto:<%= head.email %>" class="head-email"><%= head.email %></a>
+          </div>
+        </div>
+      <% } else { %>
+        <p style="color:var(--text-muted);font-size:0.82rem;">Not yet assigned.</p>
+      <% } %>
+    </div>
+
+    <!-- Sign Up -->
+    <div class="sidebar-card">
+      <h4>Join This Department</h4>
+      <% if (typeof user !== 'undefined' && user) { %>
+        <% if (alreadySigned) { %>
+          <span class="badge badge-success">✓ You're a member</span>
+          <p style="color:var(--text-muted);font-size:0.78rem;margin-top:0.75rem;">You have signed up for this department.</p>
+        <% } else { %>
+          <form action="/departments/<%= dept.id %>/signup" method="POST">
+            <button type="submit" class="btn-form" style="margin-top:0;">Sign Up</button>
+          </form>
+        <% } %>
+      <% } else { %>
+        <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:1rem;">Sign in to join this department.</p>
+        <a href="/auth/login" class="btn-form" style="display:block;text-align:center;padding:11px;">Login to Join</a>
+      <% } %>
+    </div>
+
+    <!-- Quick Shop (merch only) -->
+    <% if (dept.isMerchandise) { %>
+    <div class="sidebar-card" style="text-align:center;">
+      <h4>Quick Shop</h4>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1rem;">Browse and order official Lex Society merchandise.</p>
+      <a href="#shopSection" class="btn-form" style="display:block;text-align:center;padding:11px;">View All Products</a>
+    </div>
+    <% } %>
+
+    <!-- Contact -->
+    <div class="sidebar-card">
+      <h4>Contact Us</h4>
+      <div class="contact-list">
+        <div class="contact-item"><span class="contact-icon">✉</span><a href="mailto:lexsociety1@gmail.com">lexsociety1@gmail.com</a></div>
+        <div class="contact-item"><span class="contact-icon">📷</span><a href="https://instagram.com/lex_society1" target="_blank">@lex_society1</a></div>
+        <div class="contact-item"><span class="contact-icon">𝕏</span><a href="https://twitter.com/lex_society1" target="_blank">LEX SOCIETY</a></div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="sidebar-card" style="text-align:center;">
+      <h4>Department Stats</h4>
+      <div class="stat-number" style="font-size:1.8rem;"><%= dept.view_count || 0 %></div>
+      <div class="stat-label">Profile Views</div>
+    </div>
+
+  </aside>
+</div>
+
+<!-- ═══ ORDER MODAL ═══ -->
+<div class="order-modal-bg" id="orderModalBg" onclick="closeOrder(event)">
+  <div class="order-modal">
+    <button class="modal-close" onclick="closeOrder(null)">&#10005;</button>
+
+    <div class="modal-product-preview">
+      <img id="modalImg" src="" alt="" />
+      <div>
+        <h3 id="modalName"></h3>
+        <p id="modalPrice" class="modal-price"></p>
+      </div>
+    </div>
+
+    <form class="order-form" id="orderForm" action="/orders/place" method="POST">
+      <input type="hidden" name="productId"   id="modalProductId" />
+      <input type="hidden" name="productName" id="modalProductName" />
+      <input type="hidden" name="price"       id="modalPriceInput" />
+      <input type="hidden" name="deptId"      value="<%= dept.id %>" />
+
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" name="buyerName" placeholder="Full name" required
+          value="<%= (typeof user !== 'undefined' && user) ? user.name : '' %>" />
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" name="buyerEmail" placeholder="your@email.com" required
+          value="<%= (typeof user !== 'undefined' && user) ? user.email : '' %>" />
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" name="buyerPhone" placeholder="+254 700 000 000" required />
+      </div>
+      <div class="form-group">
+        <label>Quantity</label>
+        <input type="number" name="quantity" value="1" min="1" max="10" required id="modalQty" oninput="updateTotal()" />
+      </div>
+      <div class="form-group">
+        <label>Size <span style="color:var(--text-muted);font-weight:300;">(if applicable)</span></label>
+        <select name="size">
+          <option value="N/A">Not applicable</option>
+          <option value="XS">XS</option>
+          <option value="S">S (Small)</option>
+          <option value="M">M (Medium)</option>
+          <option value="L">L (Large)</option>
+          <option value="XL">XL (X-Large)</option>
+          <option value="XXL">XXL (2X-Large)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Delivery / Notes</label>
+        <input type="text" name="notes" placeholder="Pickup or delivery address, special instructions..." />
+      </div>
+
+      <div class="order-total-bar">
+        <span>Total</span>
+        <span class="order-total-amount" id="orderTotal">KES 0</span>
+      </div>
+
+      <button type="submit" class="btn-form" style="margin-top:1rem;">Confirm Order</button>
+      <p style="font-size:0.72rem;color:var(--text-muted);text-align:center;margin-top:0.75rem;">
+        Our team will contact you within 24hrs to confirm your order.
+      </p>
+    </form>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
+
+<style>
+/* ── Dept page hero ── */
+.dept-page-hero {
+  position: relative;
+  min-height: 55vh;
+  display: flex;
+  align-items: flex-end;
+  padding: 5rem 3rem 3rem;
+  margin-top: 68px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+.dept-hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.93) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0.25) 100%);
+}
+.dept-hero-content { position: relative; z-index: 1; max-width: 800px; }
+.dept-hero-eyebrow { font-size: 0.62rem; letter-spacing: 0.42em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.75rem; }
+.dept-page-hero h1 { font-family: 'Cinzel', serif; font-size: clamp(1.8rem, 5vw, 3.5rem); color: var(--white); margin-bottom: 0.6rem; line-height: 1.1; }
+.dept-hero-tagline { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.5rem; }
+.dept-hero-slogan  { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-style: italic; color: var(--white-dim); margin-top: 0.5rem; }
+
+/* ── Layout ── */
+.dept-main-wrap { max-width: 1200px; margin: 0 auto; padding: 3.5rem 3rem; display: grid; grid-template-columns: 1fr 340px; gap: 3rem; align-items: start; }
+.dept-content-block { margin-bottom: 3rem; padding-bottom: 3rem; border-bottom: 1px solid var(--border); }
+.dept-content-block:last-child { border-bottom: none; }
+.dept-block-title { font-family: 'Cinzel', serif; font-size: 1.5rem; color: var(--white); margin-bottom: 0.5rem; }
+.dept-block-title--sm { font-size: 1.3rem; }
+.dept-description { color: var(--white-dim); font-size: 0.95rem; line-height: 1.9; max-width: 680px; }
+.dept-badge-text { margin-top: 1.25rem; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.05rem; color: var(--gold); }
+.dept-quote { border-left: 3px solid var(--gold); padding: 0.75rem 1.25rem; margin: 1.5rem 0 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.1rem; color: var(--white-dim); background: var(--gold-dim); }
+
+/* ── Activities ── */
+.activities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-top: 1.5rem; }
+.activity-card { background: var(--black-card); padding: 1.75rem 1.5rem; transition: background 0.3s; }
+.activity-card:hover { background: var(--black-hover); }
+.activity-icon { display: block; font-size: 1.6rem; margin-bottom: 0.75rem; }
+.activity-card h4 { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.5rem; }
+.activity-card p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; }
+
+/* ── Benefits ── */
+.dept-benefits-block { background: var(--black-soft); padding: 2rem; border: 1px solid var(--border); }
+.benefits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1.5rem; }
+.benefit-item { display: flex; gap: 1rem; align-items: flex-start; }
+.benefit-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 2px; }
+.benefit-item strong { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 0.25rem; }
+.benefit-item p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.55; margin: 0; }
+
+/* ── Shop ── */
+.shop-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+.shop-tab { font-family: 'Raleway', sans-serif; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; padding: 8px 18px; background: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; transition: all 0.3s; }
+.shop-tab:hover, .shop-tab.active { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+
+.products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); }
+.product-card { background: var(--black-card); overflow: hidden; transition: background 0.3s; }
+.product-card:hover { background: var(--black-hover); }
+.product-card[style*="none"] { display: none !important; }
+.product-img-wrap { position: relative; overflow: hidden; height: 220px; }
+.product-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; display: block; }
+.product-card:hover .product-img-wrap img { transform: scale(1.06); }
+.product-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+.product-card:hover .product-overlay { opacity: 1; }
+.btn-order { font-family: 'Raleway', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; padding: 10px 22px; background: var(--gold); color: var(--black); border: none; cursor: pointer; transition: background 0.3s; }
+.btn-order:hover { background: var(--gold-light); }
+.product-info { padding: 1rem 1.25rem; }
+.product-cat { font-size: 0.58rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 0.3rem; }
+.product-name { font-family: 'Cinzel', serif; font-size: 0.82rem; color: var(--white); margin-bottom: 0.4rem; }
+.product-price { font-size: 0.9rem; font-weight: 600; color: var(--gold); }
+
+/* ── Order Modal ── */
+.order-modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 5000; align-items: center; justify-content: center; padding: 1rem; }
+.order-modal-bg.open { display: flex; }
+.order-modal { background: var(--black-card); border: 1px solid var(--border); width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; padding: 2.5rem; position: relative; }
+.order-modal::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(to right, transparent, var(--gold), transparent); }
+.modal-close { position: absolute; top: 1rem; right: 1rem; background: none; border: 1px solid var(--border); color: var(--gold); width: 32px; height: 32px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+.modal-close:hover { background: var(--gold); color: var(--black); }
+.modal-product-preview { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.75rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.modal-product-preview img { width: 80px; height: 80px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+.modal-product-preview h3 { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--white); margin-bottom: 0.3rem; }
+.modal-price { color: var(--gold); font-size: 1rem; font-weight: 600; }
+.order-total-bar { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--gold-dim); border: 1px solid var(--border); margin-top: 0.5rem; }
+.order-total-bar span:first-child { font-size: 0.68rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--text-muted); }
+.order-total-amount { font-family: 'Cinzel', serif; font-size: 1.2rem; color: var(--gold); }
+
+/* ── Sidebar ── */
+.sidebar-dept-photo { border: 1px solid var(--border); overflow: hidden; margin-bottom: 1.5rem; }
+.sidebar-dept-photo img { width: 100%; height: 220px; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.sidebar-dept-photo:hover img { transform: scale(1.04); }
+.head-entry { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.head-entry:last-child { margin-bottom: 0; }
+.head-avatar { width: 40px; height: 40px; border: 2px solid var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; font-size: 1rem; color: var(--gold); flex-shrink: 0; }
+.head-name { font-family: 'Cinzel', serif; font-size: 1rem; color: var(--white); margin-bottom: 0.3rem; }
+.head-email { font-size: 0.78rem; color: var(--gold); word-break: break-all; }
+.contact-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.contact-item { display: flex; align-items: center; gap: 0.65rem; font-size: 0.8rem; }
+.contact-icon { color: var(--gold); font-size: 0.9rem; width: 18px; }
+.contact-item a { color: var(--white-dim); transition: color 0.3s; }
+.contact-item a:hover { color: var(--gold); }
+
+/* Events */
+.events-list { display: flex; flex-direction: column; gap: 0.85rem; }
+.event-item { padding: 0.85rem; border-left: 2px solid var(--gold); background: rgba(201,168,76,0.04); transition: background 0.3s; }
+.event-item:hover { background: var(--gold-dim); }
+.event-date { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.2rem; }
+.event-title { font-family: 'Cinzel', serif; font-size: 0.82rem; color: var(--white); }
+.event-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+@media (max-width: 900px) {
+  .dept-main-wrap { grid-template-columns: 1fr; }
+  .dept-main-sidebar { order: -1; }
+  .benefits-grid { grid-template-columns: 1fr; }
+  .dept-page-hero { padding: 5rem 1.5rem 2.5rem; }
+}
+@media (max-width: 600px) {
+  .dept-main-wrap { padding: 2rem 1.5rem; }
+  .products-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<script>
+var currentPrice = 0;
+
+function openOrder(product) {
+  currentPrice = product.price;
+  document.getElementById('modalImg').src         = '/images/' + product.image;
+  document.getElementById('modalImg').alt         = product.name;
+  document.getElementById('modalName').textContent = product.name;
+  document.getElementById('modalPrice').textContent = 'KES ' + product.price.toLocaleString();
+  document.getElementById('modalProductId').value   = product.id;
+  document.getElementById('modalProductName').value = product.name;
+  document.getElementById('modalPriceInput').value  = product.price;
+  document.getElementById('modalQty').value         = 1;
+  updateTotal();
+  document.getElementById('orderModalBg').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeOrder(e) {
+  if (e && e.target !== document.getElementById('orderModalBg')) return;
+  if (!e) {
+    document.getElementById('orderModalBg').classList.remove('open');
+    document.body.style.overflow = '';
+  } else {
+    document.getElementById('orderModalBg').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+
+function updateTotal() {
+  var qty = parseInt(document.getElementById('modalQty').value) || 1;
+  document.getElementById('orderTotal').textContent = 'KES ' + (currentPrice * qty).toLocaleString();
+}
+
+// Shop category filter
+// Attach order button listeners via data attributes (avoids linter issues)
+document.querySelectorAll('.btn-order').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    openOrder({
+      id:       btn.getAttribute('data-id'),
+      name:     btn.getAttribute('data-name'),
+      image:    btn.getAttribute('data-image'),
+      price:    parseInt(btn.getAttribute('data-price'), 10),
+      category: btn.getAttribute('data-category')
+    });
+  });
+});
+
+document.querySelectorAll('.shop-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.shop-tab').forEach(function(t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    var cat = tab.getAttribute('data-cat');
+    document.querySelectorAll('.product-card').forEach(function(card) {
+      if (cat === 'All' || card.getAttribute('data-cat') === cat) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  });
+});
+</script>
