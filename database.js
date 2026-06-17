@@ -1,16 +1,149 @@
-const sqlite3 = require('sqlite3').verbose();
-const path    = require('path');
+// ─────────────────────────────────────────────────────────────────────────
+// database.js — Postgres-backed, with a thin shim exposing the same
+// db.run / db.get / db.all / db.serialize callback API as sqlite3, so every
+// route file in this project (written against sqlite3's API) keeps working
+// unmodified.
+//
+// Requires DATABASE_URL to be set (Render Postgres provides this
+// automatically when you attach a Postgres instance to this web service).
+// ─────────────────────────────────────────────────────────────────────────
+const { Pool } = require('pg');
 
-// On Render (or any host with a persistent disk), set DB_PATH to the
-// mounted disk directory, e.g. DB_PATH=/data
-// Locally, this defaults to the project folder so nothing changes for dev.
-const dbDir = process.env.DB_PATH || __dirname;
-const db = new sqlite3.Database(path.join(dbDir, 'database.sqlite'), (err) => {
-  if (err) console.error('DB connection error:', err.message);
-  else console.log('Connected to SQLite database.');
+if (!process.env.DATABASE_URL) {
+  console.error(
+    'DATABASE_URL is not set. Attach a Postgres database in Render and ' +
+    'add its Internal Database URL as the DATABASE_URL environment variable.'
+  );
+}
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  // Render's managed Postgres requires SSL; this setting works for both
+  // Render's own Postgres and most external Postgres providers.
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost')
+    ? false
+    : { rejectUnauthorized: false }
 });
 
-// Create all tables on startup — safe with IF NOT EXISTS
+pool.on('error', (err) => console.error('Postgres pool error:', err.message));
+
+/**
+ * Translate a sqlite3-style query (using "?" placeholders and SQLite-only
+ * syntax) into Postgres-compatible SQL (using "$1, $2..." placeholders).
+ */
+function toPgQuery(sql) {
+  let i = 0;
+  let pgSql = sql.replace(/\?/g, () => `$${++i}`);
+
+  // SQLite autoincrement primary key -> Postgres identity column
+  pgSql = pgSql.replace(/INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY');
+
+  // SQLite's flexible DATETIME type -> Postgres TIMESTAMP
+  pgSql = pgSql.replace(/\bDATETIME\b/gi, 'TIMESTAMP');
+
+  // INSERT OR IGNORE -> INSERT ... ON CONFLICT DO NOTHING
+  // (works because every current usage targets a column with a UNIQUE constraint)
+  if (/INSERT\s+OR\s+IGNORE/i.test(pgSql)) {
+    pgSql = pgSql.replace(/INSERT\s+OR\s+IGNORE/i, 'INSERT');
+    pgSql = pgSql.trim().replace(/;?\s*$/, ' ON CONFLICT DO NOTHING');
+  }
+
+  // sqlite3 auto-populates `this.lastID` after any INSERT. Postgres has no
+  // equivalent unless the query explicitly asks for it via RETURNING — so
+  // append "RETURNING id" to every plain INSERT that doesn't already have
+  // one, letting the run() wrapper below populate `this.lastID` the same
+  // way every existing route file (auth.js, merch.js, articles.js, admin.js,
+  // setup.js, seed_users.js) already expects.
+  if (/^\s*INSERT\s+INTO/i.test(pgSql) && !/RETURNING/i.test(pgSql)) {
+    pgSql = pgSql.trim().replace(/;?\s*$/, ' RETURNING id');
+  }
+
+  return pgSql;
+}
+
+/**
+ * Run any query, normalizing pg's promise-based API into a Node-style
+ * callback so existing call sites (db.run(sql, params, cb)) keep working.
+ */
+function execute(sql, params, callback) {
+  if (typeof params === 'function') { callback = params; params = []; }
+  callback = callback || function () {};
+
+  const pgSql = toPgQuery(sql);
+
+  pool.query(pgSql, params)
+    .then((result) => callback(null, result))
+    .catch((err) => {
+      // Treat "column already exists" (from repeatable ALTER TABLE ADD COLUMN
+      // migrations) the same way sqlite3 silently ignored it.
+      if (err.code === '42701') return callback(null, null);
+      callback(err);
+    });
+}
+
+const db = {
+  run(sql, params, callback) {
+    execute(sql, params, function (err, result) {
+      if (typeof callback !== 'function') return;
+      // Mimic sqlite3's `this.lastID` / `this.changes` via a bound context.
+      const ctx = {
+        lastID: result && result.rows && result.rows[0] ? result.rows[0].id : undefined,
+        changes: result ? result.rowCount : 0
+      };
+      callback.call(ctx, err);
+    });
+    return this;
+  },
+
+  get(sql, params, callback) {
+    execute(sql, params, (err, result) => {
+      if (typeof callback !== 'function') return;
+      if (err) return callback(err);
+      callback(null, result.rows[0]);
+    });
+    return this;
+  },
+
+  all(sql, params, callback) {
+    execute(sql, params, (err, result) => {
+      if (typeof callback !== 'function') return;
+      if (err) return callback(err);
+      callback(null, result.rows);
+    });
+    return this;
+  },
+
+  // sqlite3's serialize() just guarantees ordering on a single connection.
+  // With pg's Pool, statements issued back-to-back via .run() are not
+  // guaranteed to run in order across different connections, so we run the
+  // callback's db.run calls sequentially using a queue, then resolve.
+  serialize(callback) {
+    // Wrap run() temporarily to chain calls sequentially within this block.
+    const queue = [];
+    const originalRun = db.run.bind(db);
+    db.run = function (sql, params, cb) {
+      queue.push({ sql, params, cb });
+      return db;
+    };
+
+    callback();
+
+    db.run = originalRun;
+
+    (async () => {
+      for (const { sql, params, cb } of queue) {
+        await new Promise((resolve) => {
+          originalRun(sql, params, function (err) {
+            if (typeof cb === 'function') cb.call(this, err);
+            resolve();
+          });
+        });
+      }
+    })().catch((err) => console.error('serialize() error:', err.message));
+  }
+};
+
+// ── Create all tables on startup — safe with IF NOT EXISTS ────────────────
 db.serialize(() => {
   db.run(`CREATE TABLE IF NOT EXISTS departments (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,7 +262,7 @@ db.serialize(() => {
     // Ignore error — means column already exists
   });
 
-  console.log('Database tables initialised.');
+  console.log('Database tables initialised (Postgres).');
 });
 
 module.exports = db;
