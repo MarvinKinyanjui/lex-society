@@ -64,12 +64,12 @@
         <% dept.products.forEach(function(p) { %>
           <div class="product-card" data-cat="<%= p.category %>">
             <div class="product-img-wrap">
-              <img src="/images/<%= p.image %>" alt="<%= p.name %>" loading="lazy" />
+              <img src="<%= imgUrl(p.image) %>" alt="<%= p.name %>" loading="lazy" />
               <div class="product-overlay">
                 <button class="btn-order"
                   data-id="<%= p.id %>"
                   data-name="<%= p.name %>"
-                  data-image="<%= p.image %>"
+                  data-image="<%= imgUrl(p.image) %>"
                   data-price="<%= p.price %>"
                   data-category="<%= p.category %>">Order Now</button>
               </div>
@@ -398,7 +398,7 @@ var currentPrice = 0;
 
 function openOrder(product) {
   currentPrice = product.price;
-  document.getElementById('modalImg').src         = '/images/' + product.image;
+  document.getElementById('modalImg').src         = product.image;
   document.getElementById('modalImg').alt         = product.name;
   document.getElementById('modalName').textContent = product.name;
   document.getElementById('modalPrice').textContent = 'KES ' + product.price.toLocaleString();

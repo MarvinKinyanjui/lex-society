@@ -2,7 +2,8 @@ const express  = require('express');
 const router   = express.Router();
 const multer   = require('multer');
 const path     = require('path');
-const fs       = require('fs');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const db       = require('../database');
 const { isAuthenticated } = require('../middleware/auth');
 const { logAction }       = require('../middleware/audit');
@@ -40,22 +41,36 @@ function isMerchAdmin(req, res, next) {
   }
 }
 
-// ── Multer config: save to persistent disk in production, public/Images locally ──
-const storage = multer.diskStorage({
-  destination: function(req, file, cb) {
-    const dir = process.env.DB_PATH
-      ? path.join(process.env.DB_PATH, 'uploads')
-      : path.join(__dirname, '..', 'public', 'Images');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
-  filename: function(req, file, cb) {
-    const ext  = path.extname(file.originalname).toLowerCase();
-    const base = path.basename(file.originalname, ext)
-                   .replace(/[^a-z0-9]/gi, '_')
-                   .toLowerCase();
-    const name = `merch_${Date.now()}_${base}${ext}`;
-    cb(null, name);
+// ── Cloudinary config ──────────────────────────────────────────────────────
+// Requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+// to be set as environment variables (see Cloudinary dashboard > Account
+// Details). Uploaded images are stored permanently on Cloudinary's CDN, so
+// they survive Render redeploys/restarts even on the free tier.
+if (!process.env.CLOUDINARY_CLOUD_NAME) {
+  console.error(
+    'CLOUDINARY_CLOUD_NAME is not set. Merch image uploads will fail until ' +
+    'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET are configured.'
+  );
+}
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key:    process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'lex-society/merch',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    // Keep filenames readable in the Cloudinary dashboard
+    public_id: (req, file) => {
+      const base = path.basename(file.originalname, path.extname(file.originalname))
+        .replace(/[^a-z0-9]/gi, '_')
+        .toLowerCase();
+      return `merch_${Date.now()}_${base}`;
+    }
   }
 });
 
@@ -93,7 +108,8 @@ router.post('/add', isAuthenticated, isMerchAdmin, uploadImages, (req, res) => {
   if (!name || !category || !price) {
     return res.redirect('/merch/manage?error=Name, category and price are required.');
   }
-  const image = (req.files && req.files.length > 0) ? req.files[0].filename : 'logo.jpeg';
+  // multer-storage-cloudinary puts the full hosted URL in .path
+  const image = (req.files && req.files.length > 0) ? req.files[0].path : 'logo.jpeg';
   db.run(
     `INSERT INTO merchandise (name, category, price, image, description, in_stock, created_by)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -115,8 +131,8 @@ router.post('/edit/:id', isAuthenticated, isMerchAdmin, uploadImages, (req, res)
   db.get(`SELECT * FROM merchandise WHERE id = ?`, [id], (err, item) => {
     if (!item) return res.redirect('/merch/manage?error=Product not found.');
 
-    // Use new image if uploaded, else keep existing
-    const image = (req.files && req.files.length > 0) ? req.files[0].filename : item.image;
+    // Use new image if uploaded (Cloudinary URL), else keep existing
+    const image = (req.files && req.files.length > 0) ? req.files[0].path : item.image;
 
     db.run(
       `UPDATE merchandise SET name=?, category=?, price=?, image=?, description=?, in_stock=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,

@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
-const SQLiteStore = require('connect-sqlite3')(session);
+const pgSession = require('connect-pg-simple')(session);
 const path = require('path');
 const db = require('./database');
 
@@ -19,19 +19,18 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// On platforms with a persistent disk (e.g. Render), newly uploaded merch
-// images are saved to DB_PATH/uploads instead of public/Images, so they
-// survive redeploys. Serve that folder at the same /Images URL so existing
-// <img src="/Images/..."> references keep working either way.
-if (process.env.DB_PATH) {
-  const fs = require('fs');
-  const uploadsDir = path.join(process.env.DB_PATH, 'uploads');
-  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-  app.use('/Images', express.static(uploadsDir));
-}
+// NOTE: uploaded merch images are still written to public/Images on local
+// disk (see routes/merch.js). On Render's free tier (no persistent disk),
+// newly uploaded images will be lost on redeploy/restart — only the
+// database itself (now Postgres) survives. To fully fix image persistence,
+// move uploads to an object store (e.g. Cloudinary, S3, Render Disks on a
+// paid plan) — ask if you'd like that wired up.
 
 app.use(session({
-  store: new SQLiteStore({ db: 'sessions.sqlite', dir: process.env.DB_PATH || __dirname }),
+  store: new pgSession({
+    conString: process.env.DATABASE_URL,
+    createTableIfMissing: true
+  }),
   secret: process.env.SESSION_SECRET || 'lex-society-secret-key',
   resave: false,
   saveUninitialized: false,
@@ -47,6 +46,16 @@ app.use(session({
 // View engine
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+
+// Resolve a stored "image" value to a usable <img src>.
+// Older/seeded products store a bare filename (e.g. "logo.jpeg") served from
+// public/Images. Newly uploaded merch images (via Cloudinary) store a full
+// "https://res.cloudinary.com/..." URL already — pass those through as-is.
+app.locals.imgUrl = function (image) {
+  if (!image) return '/Images/logo.jpeg';
+  if (/^https?:\/\//i.test(image)) return image;
+  return '/Images/' + image;
+};
 
 // Make departments available to all views
 app.use((req, res, next) => {

@@ -109,8 +109,8 @@
       <% items.forEach(function(item) { %>
         <div class="merch-manage-card" data-cat="<%= item.category %>">
           <div class="merch-manage-img">
-            <img src="/images/<%= item.image %>" alt="<%= item.name %>"
-                 onerror="this.src='/images/logo.jpeg'" />
+            <img src="<%= imgUrl(item.image) %>" alt="<%= item.name %>"
+                 onerror="this.src='/Images/logo.jpeg'" />
             <% if (!item.in_stock) { %>
               <span class="oos-badge">Out of Stock</span>
             <% } %>
@@ -131,7 +131,7 @@
               data-price="<%= item.price %>"
               data-description="<%= item.description || '' %>"
               data-instock="<%= item.in_stock %>"
-              data-image="<%= item.image %>">✏️ Edit</button>
+              data-image="<%= imgUrl(item.image) %>">✏️ Edit</button>
             <form class="delete-form" action="/merch/delete/<%= item.id %>"
                   method="POST" style="display:inline;" data-name="<%= item.name %>">
               <button type="submit" class="btn-sm"
@@ -452,7 +452,7 @@ document.addEventListener('click', function(e) {
   document.getElementById('editPrice').value       = price;
   document.getElementById('editDescription').value = desc;
   document.getElementById('editInStock').value     = stock === '1' ? '1' : '0';
-  document.getElementById('editCurrentImg').src    = '/images/' + img;
+  document.getElementById('editCurrentImg').src    = img;
   document.getElementById('editPreviewStrip').innerHTML = '';
   document.getElementById('editImagesInput').value = '';
 

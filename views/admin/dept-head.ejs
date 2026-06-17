@@ -148,8 +148,8 @@
         %>
         <div class="merch-admin-card" data-pcat="<%= item.category %>">
           <div class="merch-admin-img">
-            <img src="/images/<%= item.image %>" alt="<%= item.name %>"
-                 onerror="this.src='/images/logo.jpeg'" />
+            <img src="<%= imgUrl(item.image) %>" alt="<%= item.name %>"
+                 onerror="this.src='/Images/logo.jpeg'" />
             <% if (!item.in_stock) { %>
               <span style="position:absolute;top:0.5rem;right:0.5rem;background:rgba(192,57,43,0.9);color:#fff;font-size:0.55rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:2px 6px;">Out of Stock</span>
             <% } %>
